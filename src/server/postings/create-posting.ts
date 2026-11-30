@@ -1,0 +1,140 @@
+import "server-only";
+import { and, eq, inArray } from "drizzle-orm";
+import { db } from "@/db";
+import { postingSkills, postings, skillAliases, skills, type PostingSkillKind } from "@/db/schema";
+import type { PostingDraft } from "@/lib/postings/schema";
+import { normalizeSkillKey } from "@/lib/skills/normalize";
+import { hashRawText } from "./hash";
+
+type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
+
+/** 같은 사용자·같은 원문(정규화 후 해시)의 기존 공고 id */
+export async function findPostingIdByRawText(userId: string, rawText: string): Promise<string | null> {
+  const [row] = await db
+    .select({ id: postings.id })
+    .from(postings)
+    .where(and(eq(postings.userId, userId), eq(postings.rawHash, hashRawText(rawText))))
+    .limit(1);
+  return row?.id ?? null;
+}
+
+/**
+ * 기술명 → skill_id.
+ * 별칭 사전에 없는 기술은 사전에 새로 추가한다(category ETC). 같은 키가 동시에 추가돼도 충돌 없이 처리.
+ */
+async function resolveSkillIds(tx: Tx, names: string[]): Promise<Map<string, number>> {
+  const displayByKey = new Map<string, string>();
+  for (const name of names) {
+    const key = normalizeSkillKey(name);
+    if (key && !displayByKey.has(key)) displayByKey.set(key, name.trim());
+  }
+  const keys = [...displayByKey.keys()];
+  if (keys.length === 0) return new Map();
+
+  const lookup = async (ks: string[]) =>
+    tx
+      .select({ alias: skillAliases.alias, skillId: skillAliases.skillId })
+      .from(skillAliases)
+      .where(inArray(skillAliases.alias, ks));
+
+  const idByKey = new Map((await lookup(keys)).map((r) => [r.alias, r.skillId]));
+  const missing = keys.filter((k) => !idByKey.has(k));
+
+  if (missing.length > 0) {
+    await tx
+      .insert(skills)
+      .values(missing.map((k) => ({ name: displayByKey.get(k) ?? k, category: "ETC" as const })))
+      .onConflictDoNothing({ target: skills.name });
+
+    const created = await tx
+      .select({ id: skills.id, name: skills.name })
+      .from(skills)
+      .where(inArray(skills.name, missing.map((k) => displayByKey.get(k) ?? k)));
+    const idByName = new Map(created.map((s) => [s.name, s.id]));
+
+    const aliasRows = missing.flatMap((k) => {
+      const id = idByName.get(displayByKey.get(k) ?? k);
+      return id === undefined ? [] : [{ alias: k, skillId: id }];
+    });
+    if (aliasRows.length > 0) {
+      await tx.insert(skillAliases).values(aliasRows).onConflictDoNothing({ target: skillAliases.alias });
+    }
+    for (const r of await lookup(missing)) idByKey.set(r.alias, r.skillId);
+  }
+
+  const out = new Map<string, number>();
+  for (const name of names) {
+    const id = idByKey.get(normalizeSkillKey(name));
+    if (id !== undefined) out.set(name, id);
+  }
+  return out;
+}
+
+export type CreatePostingResult =
+  | { ok: true; postingId: string }
+  | { ok: false; reason: "DUPLICATE"; postingId: string | null };
+
+const UNIQUE_VIOLATION = "23505";
+
+function isUniqueViolation(err: unknown): boolean {
+  if (typeof err !== "object" || err === null) return false;
+  const code = (err as { code?: unknown }).code;
+  const causeCode = (err as { cause?: { code?: unknown } }).cause?.code;
+  return code === UNIQUE_VIOLATION || causeCode === UNIQUE_VIOLATION;
+}
+
+/** 공고 + 공고별 기술을 하나의 트랜잭션으로 저장. userId는 반드시 세션에서 받은 값. */
+export async function createPosting(
+  userId: string,
+  rawText: string,
+  draft: PostingDraft,
+): Promise<CreatePostingResult> {
+  const rawHash = hashRawText(rawText);
+
+  try {
+    const postingId = await db.transaction(async (tx) => {
+      const [posting] = await tx
+        .insert(postings)
+        .values({
+          userId,
+          company: draft.company,
+          title: draft.title,
+          employmentType: draft.employmentType,
+          careerMin: draft.careerMin,
+          careerMax: draft.careerMax,
+          deadline: draft.deadline,
+          summary: draft.summary,
+          rawText,
+          rawHash,
+        })
+        .returning({ id: postings.id });
+
+      const idByName = await resolveSkillIds(tx, [...draft.requiredSkills, ...draft.preferredSkills]);
+
+      // 같은 기술이 필수·우대에 모두 있으면 필수 우선 (PK: posting_id + skill_id)
+      const kindBySkill = new Map<number, PostingSkillKind>();
+      for (const name of draft.requiredSkills) {
+        const id = idByName.get(name);
+        if (id !== undefined) kindBySkill.set(id, "REQUIRED");
+      }
+      for (const name of draft.preferredSkills) {
+        const id = idByName.get(name);
+        if (id !== undefined && !kindBySkill.has(id)) kindBySkill.set(id, "PREFERRED");
+      }
+
+      if (kindBySkill.size > 0) {
+        await tx
+          .insert(postingSkills)
+          .values([...kindBySkill].map(([skillId, kind]) => ({ postingId: posting.id, skillId, kind })));
+      }
+      return posting.id;
+    });
+
+    return { ok: true, postingId };
+  } catch (err) {
+    if (isUniqueViolation(err)) {
+      return { ok: false, reason: "DUPLICATE", postingId: await findPostingIdByRawText(userId, rawText) };
+    }
+    throw err;
+  }
+}

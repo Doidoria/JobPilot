@@ -1,5 +1,6 @@
 import "server-only";
 import { redirect } from "next/navigation";
+import { connection } from "next/server";
 import { auth } from "@/auth";
 
 // Data Access Layer: 세션 확인은 항상 이 함수들을 거친다.
@@ -13,6 +14,9 @@ export type CurrentUser = {
 };
 
 export async function getCurrentUser(): Promise<CurrentUser | null> {
+  // Auth.js는 쿠키를 읽기 전에 crypto 난수를 만든다 → cacheComponents 프리렌더 경고.
+  // 세션은 항상 요청 시점 값이므로 여기서 프리렌더를 멈춘다.
+  await connection();
   const session = await auth();
   const user = session?.user;
   if (!user?.id) return null;

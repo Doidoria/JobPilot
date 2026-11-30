@@ -14,6 +14,8 @@ const serverEnvSchema = z.object({
     message: "AUTH_GOOGLE_ID는 Google OAuth 클라이언트 ID여야 합니다.",
   }),
   AUTH_GOOGLE_SECRET: z.string().min(1, "AUTH_GOOGLE_SECRET이 비어 있습니다."),
+  OPENAI_API_KEY: z.string().startsWith("sk-", "OPENAI_API_KEY는 sk- 로 시작해야 합니다."),
+  OPENAI_MODEL: z.string().min(1).default("gpt-6-luna"),
 });
 
 export type ServerEnv = z.infer<typeof serverEnvSchema>;

@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import Link from "next/link";
 import { SignOutButton } from "@/components/auth-buttons";
 import { requireUser } from "@/lib/session";
 
@@ -23,10 +24,18 @@ async function DashboardContent() {
             {user.name ?? user.email}님, 환영합니다.
           </p>
         </div>
-        <SignOutButton />
+        <div className="flex items-center gap-2">
+          <Link
+            href="/postings/new"
+            className="rounded-lg bg-neutral-900 px-3 py-1.5 text-sm font-medium text-white hover:bg-neutral-700 dark:bg-white dark:text-neutral-900 dark:hover:bg-neutral-200"
+          >
+            공고 등록
+          </Link>
+          <SignOutButton />
+        </div>
       </header>
       <section className="rounded-xl border border-dashed border-neutral-300 p-8 text-center text-sm text-neutral-500 dark:border-neutral-700">
-        공고 등록·집계는 다음 단계에서 추가됩니다.
+        공고 목록·집계는 다음 단계에서 추가됩니다.
       </section>
     </>
   );

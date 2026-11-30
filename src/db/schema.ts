@@ -1,5 +1,21 @@
 import type { AdapterAccountType } from "next-auth/adapters";
-import { integer, pgTable, primaryKey, text, timestamp } from "drizzle-orm/pg-core";
+import { sql } from "drizzle-orm";
+import {
+  check,
+  date,
+  index,
+  integer,
+  pgEnum,
+  pgTable,
+  primaryKey,
+  smallint,
+  text,
+  timestamp,
+  unique,
+  uuid,
+} from "drizzle-orm/pg-core";
+
+const timestamptz = (name: string) => timestamp(name, { mode: "date", withTimezone: true });
 
 // ─────────────────────────────────────────────
 // Auth.js (DB 세션 방식) — @auth/drizzle-adapter 기본 스키마와 호환
@@ -12,9 +28,9 @@ export const users = pgTable("users", {
     .$defaultFn(() => crypto.randomUUID()),
   name: text("name"),
   email: text("email").unique(),
-  emailVerified: timestamp("email_verified", { mode: "date", withTimezone: true }),
+  emailVerified: timestamptz("email_verified"),
   image: text("image"),
-  createdAt: timestamp("created_at", { mode: "date", withTimezone: true }).notNull().defaultNow(),
+  createdAt: timestamptz("created_at").notNull().defaultNow(),
 });
 
 export const accounts = pgTable(
@@ -42,7 +58,7 @@ export const sessions = pgTable("sessions", {
   userId: text("user_id")
     .notNull()
     .references(() => users.id, { onDelete: "cascade" }),
-  expires: timestamp("expires", { mode: "date", withTimezone: true }).notNull(),
+  expires: timestamptz("expires").notNull(),
 });
 
 export const verificationTokens = pgTable(
@@ -50,7 +66,183 @@ export const verificationTokens = pgTable(
   {
     identifier: text("identifier").notNull(),
     token: text("token").notNull(),
-    expires: timestamp("expires", { mode: "date", withTimezone: true }).notNull(),
+    expires: timestamptz("expires").notNull(),
   },
   (t) => [primaryKey({ columns: [t.identifier, t.token] })],
 );
+
+// ─────────────────────────────────────────────
+// Enums
+// ─────────────────────────────────────────────
+
+export const skillCategory = pgEnum("skill_category", [
+  "LANGUAGE",
+  "FRONTEND",
+  "BACKEND",
+  "DATABASE",
+  "DEVOPS",
+  "CLOUD",
+  "MOBILE",
+  "TESTING",
+  "TOOL",
+  "ETC",
+]);
+
+export const postingStatus = pgEnum("posting_status", [
+  "INTERESTED",
+  "APPLIED",
+  "DOCUMENT_PASSED",
+  "INTERVIEW",
+  "ACCEPTED",
+  "REJECTED",
+]);
+
+export const employmentType = pgEnum("employment_type", [
+  "FULL_TIME",
+  "CONTRACT",
+  "INTERN",
+  "FREELANCE",
+  "OTHER",
+]);
+
+export const postingSkillKind = pgEnum("posting_skill_kind", ["REQUIRED", "PREFERRED"]);
+
+// ─────────────────────────────────────────────
+// 기술 사전
+// ─────────────────────────────────────────────
+
+/** 정규화된 기술 사전 (표시용 이름) */
+export const skills = pgTable("skills", {
+  id: integer("id").primaryKey().generatedAlwaysAsIdentity(),
+  name: text("name").notNull().unique(),
+  category: skillCategory("category").notNull().default("ETC"),
+});
+
+/** 별칭 → 기술. alias는 normalizeSkillKey()로 정규화된 키 ("reactjs" → React) */
+export const skillAliases = pgTable(
+  "skill_aliases",
+  {
+    alias: text("alias").primaryKey(),
+    skillId: integer("skill_id")
+      .notNull()
+      .references(() => skills.id, { onDelete: "cascade" }),
+  },
+  (t) => [index("skill_aliases_skill_id_idx").on(t.skillId)],
+);
+
+/** 내 보유 기술 (레벨 1~3) */
+export const userSkills = pgTable(
+  "user_skills",
+  {
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    skillId: integer("skill_id")
+      .notNull()
+      .references(() => skills.id, { onDelete: "cascade" }),
+    level: smallint("level").notNull(),
+    createdAt: timestamptz("created_at").notNull().defaultNow(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.userId, t.skillId] }),
+    check("user_skills_level_check", sql`${t.level} between 1 and 3`),
+  ],
+);
+
+// ─────────────────────────────────────────────
+// 채용공고
+// ─────────────────────────────────────────────
+
+export const postings = pgTable(
+  "postings",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    company: text("company").notNull(),
+    title: text("title").notNull(),
+    employmentType: employmentType("employment_type"),
+    /** 최소 경력(년). 0 = 신입, null = 미기재 */
+    careerMin: smallint("career_min"),
+    /** 최대 경력(년). null = 무관/미기재 */
+    careerMax: smallint("career_max"),
+    summary: text("summary"),
+    /** null = 상시채용/미기재 */
+    deadline: date("deadline", { mode: "string" }),
+    status: postingStatus("status").notNull().default("INTERESTED"),
+    rawText: text("raw_text").notNull(),
+    /** 정규화한 원문의 SHA-256 — 같은 공고 중복 등록·재분석 방지 */
+    rawHash: text("raw_hash").notNull(),
+    createdAt: timestamptz("created_at").notNull().defaultNow(),
+    updatedAt: timestamptz("updated_at")
+      .notNull()
+      .defaultNow()
+      .$onUpdate(() => new Date()),
+  },
+  (t) => [
+    unique("postings_user_raw_hash_uq").on(t.userId, t.rawHash),
+    index("postings_user_status_idx").on(t.userId, t.status),
+    index("postings_user_deadline_idx").on(t.userId, t.deadline),
+    check("postings_career_min_check", sql`${t.careerMin} is null or ${t.careerMin} >= 0`),
+    check(
+      "postings_career_range_check",
+      sql`${t.careerMin} is null or ${t.careerMax} is null or ${t.careerMax} >= ${t.careerMin}`,
+    ),
+  ],
+);
+
+/** 공고 ↔ 기술 다대다. 한 공고에서 같은 기술은 필수/우대 중 하나로만 */
+export const postingSkills = pgTable(
+  "posting_skills",
+  {
+    postingId: uuid("posting_id")
+      .notNull()
+      .references(() => postings.id, { onDelete: "cascade" }),
+    skillId: integer("skill_id")
+      .notNull()
+      .references(() => skills.id, { onDelete: "restrict" }),
+    kind: postingSkillKind("kind").notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.postingId, t.skillId] }),
+    // 대시보드 "기술 요구 빈도" 집계용 (PK는 posting_id가 선두라 skill_id 단독 조회에 못 씀)
+    index("posting_skills_skill_id_idx").on(t.skillId),
+  ],
+);
+
+export const interviewQuestions = pgTable(
+  "interview_questions",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    postingId: uuid("posting_id")
+      .notNull()
+      .references(() => postings.id, { onDelete: "cascade" }),
+    question: text("question").notNull(),
+    createdAt: timestamptz("created_at").notNull().defaultNow(),
+  },
+  (t) => [index("interview_questions_posting_id_idx").on(t.postingId)],
+);
+
+/** 사용자별 일일 AI 사용량 (date는 KST 기준 날짜를 앱에서 계산해 저장) */
+export const aiUsage = pgTable(
+  "ai_usage",
+  {
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    date: date("date", { mode: "string" }).notNull(),
+    count: integer("count").notNull().default(0),
+  },
+  (t) => [
+    primaryKey({ columns: [t.userId, t.date] }),
+    check("ai_usage_count_check", sql`${t.count} >= 0`),
+  ],
+);
+
+export type Skill = typeof skills.$inferSelect;
+export type Posting = typeof postings.$inferSelect;
+export type NewPosting = typeof postings.$inferInsert;
+export type PostingStatus = (typeof postingStatus.enumValues)[number];
+export type PostingSkillKind = (typeof postingSkillKind.enumValues)[number];
+export type SkillCategory = (typeof skillCategory.enumValues)[number];

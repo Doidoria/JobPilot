@@ -17,6 +17,7 @@ cp .env.example .env.local   # DATABASE_URL 확인
 npm run db:up                # Docker Postgres 16 실행
 npm run db:check             # DB 접속 확인
 npm run db:migrate           # 테이블 생성
+npm run db:seed              # 기술 사전 시드 (여러 번 실행해도 안전)
 npm run dev
 ```
 
@@ -38,6 +39,7 @@ npm run dev
 | `npm run db:check` | DB 접속 확인 |
 | `npm run db:generate` | 스키마 변경 → SQL 마이그레이션 생성 (`drizzle/`) |
 | `npm run db:migrate` | 마이그레이션 적용 |
+| `npm run db:seed` | 기술 사전·별칭 시드 (upsert) |
 | `npm run db:studio` | Drizzle Studio |
 
 ## 구조
@@ -50,9 +52,11 @@ src/
   db/
     index.ts    # Drizzle 클라이언트 (server-only)
     schema.ts   # 테이블 정의
+    seed/       # 기술 사전 시드 데이터
   lib/
     env.ts      # 서버 환경변수 검증 (zod, server-only)
     session.ts  # getCurrentUser / requireUser (Data Access Layer)
+    skills/     # 기술명 정규화
 drizzle/        # 생성된 마이그레이션
 ```
 

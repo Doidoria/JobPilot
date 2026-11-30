@@ -6,7 +6,8 @@
 
 - Next.js (App Router) + TypeScript + Tailwind CSS
 - PostgreSQL (로컬: Docker, 배포: Neon) + Drizzle ORM / drizzle-kit
-- Auth.js (Google 로그인), OpenAI (서버 전용) — 진행 예정
+- Auth.js v5 (Google 로그인, DB 세션 + Drizzle 어댑터)
+- OpenAI (서버 전용) — 진행 예정
 
 ## 로컬 실행
 
@@ -15,8 +16,17 @@ npm install
 cp .env.example .env.local   # DATABASE_URL 확인
 npm run db:up                # Docker Postgres 16 실행
 npm run db:check             # DB 접속 확인
+npm run db:migrate           # 테이블 생성
 npm run dev
 ```
+
+## Google 로그인 설정
+
+1. Google Cloud Console → Google Auth Platform에서 **웹 애플리케이션** 클라이언트 생성
+   - 승인된 JavaScript 원본: `http://localhost:3000`
+   - 승인된 리디렉션 URI: `http://localhost:3000/api/auth/callback/google`
+2. 대상(Audience) → 테스트 사용자에 로그인할 Google 계정 추가
+3. `.env.local`에 `AUTH_SECRET`, `AUTH_GOOGLE_ID`, `AUTH_GOOGLE_SECRET` 입력
 
 ## 스크립트
 
@@ -34,12 +44,15 @@ npm run dev
 
 ```
 src/
+  auth.ts       # Auth.js 설정 (server-only)
   app/          # 라우트 (App Router)
+    actions/    # Server Actions
   db/
     index.ts    # Drizzle 클라이언트 (server-only)
     schema.ts   # 테이블 정의
   lib/
     env.ts      # 서버 환경변수 검증 (zod, server-only)
+    session.ts  # getCurrentUser / requireUser (Data Access Layer)
 drizzle/        # 생성된 마이그레이션
 ```
 

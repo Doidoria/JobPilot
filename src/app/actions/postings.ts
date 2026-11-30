@@ -1,5 +1,6 @@
 "use server";
 
+import { redirect } from "next/navigation";
 import {
   EMPLOYMENT_TYPES,
   postingDraftSchema,
@@ -75,8 +76,7 @@ export async function analyzePostingAction(_prev: AnalyzeState, formData: FormDa
 export type SaveState =
   | { status: "idle" }
   | { status: "error"; errors: FieldErrors; message: string }
-  | { status: "duplicate"; postingId: string | null }
-  | { status: "saved"; postingId: string };
+  | { status: "duplicate"; postingId: string | null };
 
 function text(formData: FormData, key: string): string {
   const v = formData.get(key);
@@ -129,6 +129,7 @@ export async function savePostingAction(_prev: SaveState, formData: FormData): P
   }
 
   const result = await createPosting(user.id, raw.data, draft.data, rawHash);
-  if (result.ok) return { status: "saved", postingId: result.postingId };
-  return { status: "duplicate", postingId: result.postingId };
+  if (!result.ok) return { status: "duplicate", postingId: result.postingId };
+  // 저장 성공 → 상세 화면으로 (redirect는 예외로 동작하므로 try/catch 밖에서 호출)
+  redirect(`/postings/${result.postingId}`);
 }

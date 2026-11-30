@@ -272,8 +272,8 @@ export function PostingCreateForm() {
         {analyzeState.status === "duplicate" && (
           <p className="text-sm text-amber-700 dark:text-amber-400">
             이미 등록한 공고예요. 같은 공고는 다시 분석하지 않아요.{" "}
-            <Link href="/dashboard" className="underline">
-              대시보드로 이동
+            <Link href={`/postings/${analyzeState.postingId}`} className="underline">
+              등록한 공고 보기
             </Link>
           </p>
         )}
@@ -311,22 +311,6 @@ function ConfirmForm({
     status: "idle",
   });
   const errors: FieldErrors = saveState.status === "error" ? saveState.errors : {};
-
-  if (saveState.status === "saved") {
-    return (
-      <div className="rounded-xl border border-emerald-300 bg-emerald-50 p-6 text-sm dark:border-emerald-800 dark:bg-emerald-950">
-        <p className="font-medium">공고를 저장했어요.</p>
-        <div className="mt-3 flex gap-3">
-          <Link href="/dashboard" className="underline">
-            대시보드로 이동
-          </Link>
-          <button type="button" className="underline" onClick={() => window.location.reload()}>
-            다른 공고 등록
-          </button>
-        </div>
-      </div>
-    );
-  }
 
   return (
     <form action={saveAction} className="flex flex-col gap-4 rounded-xl border border-neutral-200 p-6 dark:border-neutral-800">
@@ -392,7 +376,14 @@ function ConfirmForm({
 
       {saveState.status === "error" && <p className="text-sm text-red-600">{saveState.message}</p>}
       {saveState.status === "duplicate" && (
-        <p className="text-sm text-amber-700 dark:text-amber-400">이미 등록한 공고예요.</p>
+        <p className="text-sm text-amber-700 dark:text-amber-400">
+          이미 등록한 공고예요.{" "}
+          {saveState.postingId && (
+            <Link href={`/postings/${saveState.postingId}`} className="underline">
+              등록한 공고 보기
+            </Link>
+          )}
+        </p>
       )}
 
       <div className="flex justify-end">

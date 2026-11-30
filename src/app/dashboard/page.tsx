@@ -25,6 +25,9 @@ async function DashboardContent() {
           </p>
         </div>
         <div className="flex items-center gap-2">
+          <Link href="/postings" className="px-2 text-sm underline">
+            내 공고
+          </Link>
           <Link
             href="/postings/new"
             className="rounded-lg bg-neutral-900 px-3 py-1.5 text-sm font-medium text-white hover:bg-neutral-700 dark:bg-white dark:text-neutral-900 dark:hover:bg-neutral-200"
@@ -35,7 +38,7 @@ async function DashboardContent() {
         </div>
       </header>
       <section className="rounded-xl border border-dashed border-neutral-300 p-8 text-center text-sm text-neutral-500 dark:border-neutral-700">
-        공고 목록·집계는 다음 단계에서 추가됩니다.
+        공고 집계(기술 요구 빈도·부족 기술·마감 임박)는 2주차에 추가됩니다.
       </section>
     </>
   );

@@ -8,8 +8,8 @@ export default function NewPostingPage() {
     <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-6 px-6 py-10">
       <header className="flex items-center justify-between">
         <h1 className="text-2xl font-bold">공고 등록</h1>
-        <Link href="/dashboard" className="text-sm text-neutral-600 underline dark:text-neutral-400">
-          대시보드
+        <Link href="/postings" className="text-sm text-neutral-600 underline dark:text-neutral-400">
+          내 공고
         </Link>
       </header>
       <Suspense fallback={<p className="text-sm text-neutral-500">불러오는 중…</p>}>

@@ -9,6 +9,11 @@ const serverEnvSchema = z.object({
     .refine((v) => v.startsWith("postgres://") || v.startsWith("postgresql://"), {
       message: "DATABASE_URL은 postgres:// 또는 postgresql:// 로 시작해야 합니다.",
     }),
+  AUTH_SECRET: z.string().min(32, "AUTH_SECRET은 32자 이상의 랜덤 문자열이어야 합니다."),
+  AUTH_GOOGLE_ID: z.string().endsWith(".apps.googleusercontent.com", {
+    message: "AUTH_GOOGLE_ID는 Google OAuth 클라이언트 ID여야 합니다.",
+  }),
+  AUTH_GOOGLE_SECRET: z.string().min(1, "AUTH_GOOGLE_SECRET이 비어 있습니다."),
 });
 
 export type ServerEnv = z.infer<typeof serverEnvSchema>;

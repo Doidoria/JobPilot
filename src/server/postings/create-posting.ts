@@ -8,14 +8,18 @@ import { hashRawText } from "./hash";
 
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
-/** 같은 사용자·같은 원문(정규화 후 해시)의 기존 공고 id */
-export async function findPostingIdByRawText(userId: string, rawText: string): Promise<string | null> {
+/** 같은 사용자·같은 출처 해시(텍스트 정규화 해시 또는 이미지 해시)의 기존 공고 id */
+export async function findPostingIdByHash(userId: string, rawHash: string): Promise<string | null> {
   const [row] = await db
     .select({ id: postings.id })
     .from(postings)
-    .where(and(eq(postings.userId, userId), eq(postings.rawHash, hashRawText(rawText))))
+    .where(and(eq(postings.userId, userId), eq(postings.rawHash, rawHash)))
     .limit(1);
   return row?.id ?? null;
+}
+
+export async function findPostingIdByRawText(userId: string, rawText: string): Promise<string | null> {
+  return findPostingIdByHash(userId, hashRawText(rawText));
 }
 
 /**
@@ -83,14 +87,16 @@ function isUniqueViolation(err: unknown): boolean {
   return code === UNIQUE_VIOLATION || causeCode === UNIQUE_VIOLATION;
 }
 
-/** 공고 + 공고별 기술을 하나의 트랜잭션으로 저장. userId는 반드시 세션에서 받은 값. */
+/**
+ * 공고 + 공고별 기술을 하나의 트랜잭션으로 저장. userId는 반드시 세션에서 받은 값.
+ * rawHash를 주지 않으면 원문 텍스트로 계산한다 (이미지 입력은 서명 검증된 이미지 해시를 넘긴다).
+ */
 export async function createPosting(
   userId: string,
   rawText: string,
   draft: PostingDraft,
+  rawHash: string = hashRawText(rawText),
 ): Promise<CreatePostingResult> {
-  const rawHash = hashRawText(rawText);
-
   try {
     const postingId = await db.transaction(async (tx) => {
       const [posting] = await tx
@@ -133,7 +139,7 @@ export async function createPosting(
     return { ok: true, postingId };
   } catch (err) {
     if (isUniqueViolation(err)) {
-      return { ok: false, reason: "DUPLICATE", postingId: await findPostingIdByRawText(userId, rawText) };
+      return { ok: false, reason: "DUPLICATE", postingId: await findPostingIdByHash(userId, rawHash) };
     }
     throw err;
   }

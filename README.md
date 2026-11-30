@@ -1,36 +1,49 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# JobPilot
 
-## Getting Started
+채용공고를 붙여넣으면 AI가 구조화해 저장하고, 공고가 쌓일수록 **무엇을 공부해야 하는지 숫자로 보여주는** 개인용 취업 트래커.
 
-First, run the development server:
+## 스택
+
+- Next.js (App Router) + TypeScript + Tailwind CSS
+- PostgreSQL (로컬: Docker, 배포: Neon) + Drizzle ORM / drizzle-kit
+- Auth.js (Google 로그인), OpenAI (서버 전용) — 진행 예정
+
+## 로컬 실행
 
 ```bash
+npm install
+cp .env.example .env.local   # DATABASE_URL 확인
+npm run db:up                # Docker Postgres 16 실행
+npm run db:check             # DB 접속 확인
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## 스크립트
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+| 명령 | 설명 |
+| --- | --- |
+| `npm run dev` / `build` / `start` | Next.js |
+| `npm run lint` / `typecheck` | ESLint / tsc |
+| `npm run db:up` / `db:down` | 로컬 Postgres 컨테이너 시작/종료 |
+| `npm run db:check` | DB 접속 확인 |
+| `npm run db:generate` | 스키마 변경 → SQL 마이그레이션 생성 (`drizzle/`) |
+| `npm run db:migrate` | 마이그레이션 적용 |
+| `npm run db:studio` | Drizzle Studio |
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## 구조
 
-## Learn More
+```
+src/
+  app/          # 라우트 (App Router)
+  db/
+    index.ts    # Drizzle 클라이언트 (server-only)
+    schema.ts   # 테이블 정의
+  lib/
+    env.ts      # 서버 환경변수 검증 (zod, server-only)
+drizzle/        # 생성된 마이그레이션
+```
 
-To learn more about Next.js, take a look at the following resources:
+## 보안 원칙
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- DB 접속 정보·API 키는 서버 환경변수만 사용 (`NEXT_PUBLIC_` 금지). `server-only`로 클라이언트 번들 유입을 빌드 단계에서 차단.
+- 모든 API·Server Action에서 세션 확인 + `user_id` 소유 검증.

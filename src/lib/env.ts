@@ -1,0 +1,27 @@
+import "server-only";
+import { z } from "zod";
+
+const serverEnvSchema = z.object({
+  NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
+  DATABASE_URL: z
+    .string()
+    .min(1, "DATABASE_URL이 비어 있습니다.")
+    .refine((v) => v.startsWith("postgres://") || v.startsWith("postgresql://"), {
+      message: "DATABASE_URL은 postgres:// 또는 postgresql:// 로 시작해야 합니다.",
+    }),
+});
+
+export type ServerEnv = z.infer<typeof serverEnvSchema>;
+
+function loadEnv(): ServerEnv {
+  const parsed = serverEnvSchema.safeParse(process.env);
+  if (!parsed.success) {
+    const issues = parsed.error.issues
+      .map((i) => `- ${i.path.join(".")}: ${i.message}`)
+      .join("\n");
+    throw new Error(`환경변수 설정 오류:\n${issues}`);
+  }
+  return parsed.data;
+}
+
+export const env: ServerEnv = loadEnv();

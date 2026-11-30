@@ -82,3 +82,14 @@ export function splitSkills(input: string): string[] {
   }
   return out;
 }
+
+// ─────────────────────────────────────────────
+// 이미지 입력 (Vercel 함수 요청 본문 4.5MB 제한 → 브라우저에서 줄이고 압축해서 보낸다)
+// ─────────────────────────────────────────────
+export const IMAGE_MAX_COUNT = 8;
+export const IMAGE_TOTAL_MAX_BYTES = 4 * 1024 * 1024;
+/** 브라우저 전처리: 가로를 이 값 이하로 줄인다 (공고 글자가 읽히는 수준) */
+export const IMAGE_MAX_WIDTH = 1200;
+/** 세로로 아주 긴 이미지는 이 높이 단위로 잘라 보낸다 (모델의 이미지당 패치 한도 대비) */
+export const IMAGE_SLICE_HEIGHT = 8000;
+export const IMAGE_ACCEPT = "image/png,image/jpeg,image/webp";

@@ -12,36 +12,60 @@ import {
 } from "@/lib/postings/schema";
 import { requireUser } from "@/lib/session";
 import { analyzePosting, type AnalyzeFailureReason } from "@/server/ai/analyze-posting";
-import { createPosting, findPostingIdByRawText } from "@/server/postings/create-posting";
+import { createPosting, findPostingIdByHash, findPostingIdByRawText } from "@/server/postings/create-posting";
+import { hashImages, parseImages } from "@/server/postings/images";
+import { createSourceToken, verifySourceToken } from "@/server/postings/source-token";
 
 // ─────────────────────────────────────────────
-// 1) 분석: 원문 → (중복이면 AI 생략) → AI 구조화 결과 또는 수동 입력 안내
+// 1) 분석: 텍스트 또는 이미지 → (중복이면 AI 생략) → AI 구조화 결과 또는 수동 입력 안내
 // ─────────────────────────────────────────────
+
+export type InputMode = "text" | "image";
+
+/** 확인 폼으로 넘길 출처 정보. 이미지 입력이면 서명된 이미지 해시를 함께 보낸다. */
+export type DraftSource = { mode: InputMode; rawText: string; sourceToken: string | null };
 
 export type AnalyzeState =
   | { status: "idle" }
-  | { status: "invalid"; rawText: string; error: string }
-  | { status: "duplicate"; rawText: string; postingId: string }
-  | { status: "draft"; rawText: string; draft: PostingDraft }
-  | { status: "manual"; rawText: string; reason: AnalyzeFailureReason };
+  | { status: "invalid"; error: string }
+  | { status: "duplicate"; postingId: string }
+  | { status: "draft"; source: DraftSource; draft: PostingDraft }
+  | { status: "manual"; source: DraftSource; reason: AnalyzeFailureReason };
 
 export async function analyzePostingAction(_prev: AnalyzeState, formData: FormData): Promise<AnalyzeState> {
   const user = await requireUser();
+  const mode: InputMode = formData.get("mode") === "image" ? "image" : "text";
 
-  const input = String(formData.get("rawText") ?? "");
-  const parsed = rawTextSchema.safeParse(input);
-  if (!parsed.success) {
-    return { status: "invalid", rawText: input, error: parsed.error.issues[0]?.message ?? "입력을 확인해 주세요." };
+  if (mode === "text") {
+    const parsed = rawTextSchema.safeParse(String(formData.get("rawText") ?? ""));
+    if (!parsed.success) {
+      return { status: "invalid", error: parsed.error.issues[0]?.message ?? "입력을 확인해 주세요." };
+    }
+    const rawText = parsed.data;
+
+    // 같은 원문은 다시 분석하지 않는다 (비용 절약)
+    const existingId = await findPostingIdByRawText(user.id, rawText);
+    if (existingId) return { status: "duplicate", postingId: existingId };
+
+    const source: DraftSource = { mode, rawText, sourceToken: null };
+    const result = await analyzePosting({ kind: "text", rawText });
+    return result.ok
+      ? { status: "draft", source, draft: result.draft }
+      : { status: "manual", source, reason: result.reason };
   }
-  const rawText = parsed.data;
 
-  // 같은 원문은 다시 분석하지 않는다 (비용 절약)
-  const existingId = await findPostingIdByRawText(user.id, rawText);
-  if (existingId) return { status: "duplicate", rawText, postingId: existingId };
+  const images = await parseImages(formData);
+  if (!images.ok) return { status: "invalid", error: images.error };
 
-  const result = await analyzePosting(rawText);
-  if (result.ok) return { status: "draft", rawText, draft: result.draft };
-  return { status: "manual", rawText, reason: result.reason };
+  const imageHash = hashImages(images.images);
+  const existingId = await findPostingIdByHash(user.id, imageHash);
+  if (existingId) return { status: "duplicate", postingId: existingId };
+
+  const sourceToken = createSourceToken(user.id, imageHash);
+  const result = await analyzePosting({ kind: "images", images: images.images });
+  return result.ok
+    ? { status: "draft", source: { mode, rawText: result.postingText ?? "", sourceToken }, draft: result.draft }
+    : { status: "manual", source: { mode, rawText: "", sourceToken }, reason: result.reason };
 }
 
 // ─────────────────────────────────────────────
@@ -75,7 +99,18 @@ export async function savePostingAction(_prev: SaveState, formData: FormData): P
 
   const raw = rawTextSchema.safeParse(text(formData, "rawText"));
   if (!raw.success) {
-    return { status: "error", errors: { rawText: raw.error.issues[0]?.message }, message: "원문을 확인해 주세요." };
+    return { status: "error", errors: { rawText: raw.error.issues[0]?.message }, message: "공고 원문을 확인해 주세요." };
+  }
+
+  // 이미지 입력: 서명 검증된 이미지 해시로 중복 판정. 텍스트 입력: 원문 해시.
+  const token = text(formData, "sourceToken");
+  let rawHash: string | undefined;
+  if (token) {
+    const verified = verifySourceToken(user.id, token);
+    if (!verified) {
+      return { status: "error", errors: {}, message: "요청이 올바르지 않아요. 처음부터 다시 등록해 주세요." };
+    }
+    rawHash = verified;
   }
 
   const draft = postingDraftSchema.safeParse({
@@ -93,7 +128,7 @@ export async function savePostingAction(_prev: SaveState, formData: FormData): P
     return { status: "error", errors: toFieldErrors(draft.error), message: "입력값을 확인해 주세요." };
   }
 
-  const result = await createPosting(user.id, raw.data, draft.data);
+  const result = await createPosting(user.id, raw.data, draft.data, rawHash);
   if (result.ok) return { status: "saved", postingId: result.postingId };
   return { status: "duplicate", postingId: result.postingId };
 }

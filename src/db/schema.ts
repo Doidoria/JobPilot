@@ -224,6 +224,20 @@ export const interviewQuestions = pgTable(
   (t) => [index("interview_questions_posting_id_idx").on(t.postingId)],
 );
 
+/** 요청 속도 제한: 사용자·버킷당 1행 (고정 윈도우). 만료된 윈도우는 다음 요청이 덮어써서 별도 정리가 필요 없다. */
+export const rateLimits = pgTable(
+  "rate_limits",
+  {
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    bucket: text("bucket").notNull(),
+    windowStart: timestamptz("window_start").notNull().defaultNow(),
+    count: integer("count").notNull().default(0),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.bucket] }), check("rate_limits_count_check", sql`${t.count} >= 0`)],
+);
+
 /** 사용자별 일일 AI 사용량 (date는 KST 기준 날짜를 앱에서 계산해 저장) */
 export const aiUsage = pgTable(
   "ai_usage",

@@ -1,12 +1,23 @@
 import "server-only";
-import { and, eq, inArray } from "drizzle-orm";
+import { and, count, eq, inArray } from "drizzle-orm";
 import { db } from "@/db";
-import { postingSkills, postings, skillAliases, skills, type PostingSkillKind } from "@/db/schema";
+import { postingSkills, postings, skillAliases, skills, users, type PostingSkillKind } from "@/db/schema";
+import { POSTINGS_MAX_PER_USER } from "@/lib/limits";
 import type { PostingDraft } from "@/lib/postings/schema";
 import { normalizeSkillKey } from "@/lib/skills/normalize";
 import { hashRawText } from "./hash";
 
 export type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
+
+/** 저장된 공고 수 (AI 호출 전에 개수 한도를 미리 확인하는 용도. 실제 보장은 createPosting의 잠금 확인) */
+export async function countPostings(userId: string): Promise<number> {
+  const [{ n }] = await db.select({ n: count() }).from(postings).where(eq(postings.userId, userId));
+  return n;
+}
+
+export function postingLimitMessage(): string {
+  return `저장할 수 있는 공고는 최대 ${POSTINGS_MAX_PER_USER}개예요. 안 쓰는 공고를 삭제한 뒤 다시 시도해 주세요.`;
+}
 
 /** 같은 사용자·같은 출처 해시(텍스트 정규화 해시 또는 이미지 해시)의 기존 공고 id */
 export async function findPostingIdByHash(userId: string, rawHash: string): Promise<string | null> {
@@ -104,7 +115,8 @@ export async function insertPostingSkills(
 
 export type CreatePostingResult =
   | { ok: true; postingId: string }
-  | { ok: false; reason: "DUPLICATE"; postingId: string | null };
+  | { ok: false; reason: "DUPLICATE"; postingId: string | null }
+  | { ok: false; reason: "LIMIT" };
 
 const UNIQUE_VIOLATION = "23505";
 
@@ -127,6 +139,11 @@ export async function createPosting(
 ): Promise<CreatePostingResult> {
   try {
     const postingId = await db.transaction(async (tx) => {
+      // 사용자 행을 잠가 같은 사용자의 동시 저장이 개수 한도를 넘지 않게 한다
+      await tx.select({ id: users.id }).from(users).where(eq(users.id, userId)).for("update");
+      const [{ n }] = await tx.select({ n: count() }).from(postings).where(eq(postings.userId, userId));
+      if (n >= POSTINGS_MAX_PER_USER) return null;
+
       const [posting] = await tx
         .insert(postings)
         .values({
@@ -147,6 +164,7 @@ export async function createPosting(
       return posting.id;
     });
 
+    if (postingId === null) return { ok: false, reason: "LIMIT" };
     return { ok: true, postingId };
   } catch (err) {
     if (isUniqueViolation(err)) {

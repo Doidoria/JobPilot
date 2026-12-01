@@ -1,3 +1,4 @@
+import { POSTINGS_MAX_PER_USER } from "@/lib/limits";
 import "server-only";
 import { and, asc, desc, eq, sql } from "drizzle-orm";
 import { db } from "@/db";
@@ -26,7 +27,7 @@ export type PostingListItem = {
   preferredCount: number;
 };
 
-export const POSTING_LIST_LIMIT = 100;
+export const POSTING_LIST_LIMIT = POSTINGS_MAX_PER_USER;
 
 /** 내 공고 목록 + 필수 기술 — 공고마다 추가 쿼리를 보내지 않도록(N+1 방지) 한 번에 집계 */
 export async function listPostings(userId: string): Promise<PostingListItem[]> {

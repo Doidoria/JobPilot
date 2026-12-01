@@ -9,6 +9,16 @@ import { hashRawText } from "./hash";
 
 export type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
+/** 저장된 공고 수 (AI 호출 전에 개수 한도를 미리 확인하는 용도. 실제 보장은 createPosting의 잠금 확인) */
+export async function countPostings(userId: string): Promise<number> {
+  const [{ n }] = await db.select({ n: count() }).from(postings).where(eq(postings.userId, userId));
+  return n;
+}
+
+export function postingLimitMessage(): string {
+  return `저장할 수 있는 공고는 최대 ${POSTINGS_MAX_PER_USER}개예요. 안 쓰는 공고를 삭제한 뒤 다시 시도해 주세요.`;
+}
+
 /** 같은 사용자·같은 출처 해시(텍스트 정규화 해시 또는 이미지 해시)의 기존 공고 id */
 export async function findPostingIdByHash(userId: string, rawHash: string): Promise<string | null> {
   const [row] = await db

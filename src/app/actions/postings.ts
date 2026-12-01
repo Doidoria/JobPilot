@@ -7,7 +7,7 @@ import { rawTextSchema, toFieldErrors, type FieldErrors, type PostingDraft } fro
 import { requireUser } from "@/lib/session";
 import { analyzePosting, type AnalyzeFailureReason } from "@/server/ai/analyze-posting";
 import { consumeAiQuota } from "@/server/ai/usage";
-import { createPosting, findPostingIdByHash, findPostingIdByRawText } from "@/server/postings/create-posting";
+import { countPostings, createPosting, findPostingIdByHash, postingLimitMessage, findPostingIdByRawText } from "@/server/postings/create-posting";
 import { formText, parseDraftForm } from "@/server/postings/draft-form";
 import { hashImages, parseImages } from "@/server/postings/images";
 import { checkRateLimit, rateLimitMessage } from "@/server/rate-limit";
@@ -46,6 +46,9 @@ export async function analyzePostingAction(_prev: AnalyzeState, formData: FormDa
     const existingId = await findPostingIdByRawText(user.id, rawText);
     if (existingId) return { status: "duplicate", postingId: existingId };
 
+    // 개수 한도에 걸린 사용자는 AI 호출(비용) 전에 안내
+    if ((await countPostings(user.id)) >= POSTINGS_MAX_PER_USER) return { status: "invalid", error: postingLimitMessage() };
+
     const source: DraftSource = { mode, rawText, sourceToken: null };
     // 오늘 AI 한도를 다 썼으면 호출하지 않고 수동 입력으로 안내
     if (!(await consumeAiQuota(user.id)).ok) return { status: "manual", source, reason: "DAILY_LIMIT" };
@@ -62,6 +65,8 @@ export async function analyzePostingAction(_prev: AnalyzeState, formData: FormDa
   const imageHash = hashImages(images.images);
   const existingId = await findPostingIdByHash(user.id, imageHash);
   if (existingId) return { status: "duplicate", postingId: existingId };
+
+  if ((await countPostings(user.id)) >= POSTINGS_MAX_PER_USER) return { status: "invalid", error: postingLimitMessage() };
 
   const sourceToken = createSourceToken(user.id, imageHash);
   if (!(await consumeAiQuota(user.id)).ok) {
@@ -116,7 +121,7 @@ export async function savePostingAction(_prev: SaveState, formData: FormData): P
     return {
       status: "error",
       errors: {},
-      message: `저장할 수 있는 공고는 최대 ${POSTINGS_MAX_PER_USER}개예요. 안 쓰는 공고를 삭제한 뒤 다시 시도해 주세요.`,
+      message: postingLimitMessage(),
     };
   }
   if (!result.ok) return { status: "duplicate", postingId: result.postingId };

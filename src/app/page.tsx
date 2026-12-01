@@ -5,7 +5,7 @@ import { getCurrentUser } from "@/lib/session";
 
 export default function Home() {
   return (
-    <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col justify-center gap-6 px-6 py-24">
+    <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col justify-center gap-6 px-4 py-16 sm:px-6 sm:py-24">
       <h1 className="text-4xl font-bold tracking-tight">JobPilot</h1>
       <p className="text-lg text-neutral-600 dark:text-neutral-400">
         채용공고를 붙여넣으면 AI가 구조화해 저장하고, 공고가 쌓일수록 무엇을 공부해야

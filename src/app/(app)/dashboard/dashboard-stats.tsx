@@ -128,7 +128,7 @@ function DemandRow({ item, max }: { item: DemandItem; max: number }) {
         </span>
       </div>
       <div className="h-1.5 overflow-hidden rounded-full bg-neutral-200 dark:bg-neutral-800" role="presentation">
-        <div className="h-full bg-neutral-900 dark:bg-neutral-100" style={{ width: `${(item.postings / max) * 100}%` }} />
+        <div className="h-full bg-indigo-500" style={{ width: `${(item.postings / max) * 100}%` }} />
       </div>
     </li>
   );

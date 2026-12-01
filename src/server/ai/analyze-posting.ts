@@ -12,6 +12,7 @@ import {
   type PostingDraft,
 } from "@/lib/postings/schema";
 import { toDataUrl, type PostingImage } from "@/server/postings/images";
+import { classifyApiError, type AiFailureReason } from "./errors";
 import { OPENAI_MODEL, openai } from "./openai";
 
 // ─────────────────────────────────────────────
@@ -61,7 +62,7 @@ function wrapAsData(rawText: string): string {
   return `<posting>\n${safe}\n</posting>`;
 }
 
-export type AnalyzeFailureReason = "QUOTA" | "AUTH" | "UNAVAILABLE" | "INVALID_OUTPUT";
+export type AnalyzeFailureReason = AiFailureReason;
 
 export type AnalyzeInput = { kind: "text"; rawText: string } | { kind: "images"; images: PostingImage[] };
 
@@ -69,19 +70,6 @@ export type AnalyzeResult =
   /** postingText: 이미지 입력일 때 AI가 읽어낸 원문 (텍스트 입력이면 null) */
   | { ok: true; draft: PostingDraft; postingText: string | null }
   | { ok: false; reason: AnalyzeFailureReason };
-
-const QUOTA_CODES = new Set([
-  "project_spend_limit_exceeded",
-  "organization_spend_limit_exceeded",
-  "credit_balance_exhausted",
-  "insufficient_quota",
-]);
-
-function classifyApiError(err: APIError): AnalyzeFailureReason {
-  if (err.status === 401 || err.status === 403) return "AUTH";
-  if (err.status === 429 && err.code && QUOTA_CODES.has(err.code)) return "QUOTA";
-  return "UNAVAILABLE";
-}
 
 function toDraft(parsed: z.infer<typeof aiPostingSchema>): PostingDraft | null {
   // 모델 출력 → 앱 규칙 검증 (빈 요약은 null, 회사명 공백 등은 여기서 걸러진다)

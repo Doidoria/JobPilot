@@ -11,7 +11,9 @@ import { requireUser } from "@/lib/session";
 import { calcMatch } from "@/lib/matching";
 import { getPosting, type PostingSkillItem } from "@/server/postings/queries";
 import { getOwnedLevels } from "@/server/skills/user-skills";
+import { listInterviewQuestions } from "@/server/postings/interview-questions";
 import { DeleteButton } from "./delete-button";
+import { InterviewSection } from "./interview-section";
 
 export default function PostingDetailPage({ params }: PageProps<"/postings/[id]">) {
   return (
@@ -36,7 +38,7 @@ async function PostingDetail({ id }: { id: string }) {
   // 다른 사용자의 공고도 "존재하지 않음"으로 응답 (존재 여부를 노출하지 않음)
   if (!posting) notFound();
 
-  const owned = await getOwnedLevels(user.id);
+  const [owned, questions] = await Promise.all([getOwnedLevels(user.id), listInterviewQuestions(user.id, posting.id)]);
   const match = calcMatch(posting.skills, owned);
   const required = posting.skills.filter((s) => s.kind === "REQUIRED");
   const preferred = posting.skills.filter((s) => s.kind === "PREFERRED");
@@ -74,6 +76,8 @@ async function PostingDetail({ id }: { id: string }) {
         </section>
       )}
 
+      <InterviewSection postingId={posting.id} questions={questions} />
+
       <details className="rounded-xl border border-neutral-200 p-4 text-sm dark:border-neutral-800">
         <summary className="cursor-pointer font-semibold">공고 원문</summary>
         <pre className="mt-3 max-h-[480px] overflow-auto whitespace-pre-wrap break-words font-mono text-xs text-neutral-700 dark:text-neutral-300">
@@ -88,7 +92,6 @@ async function PostingDetail({ id }: { id: string }) {
         <DeleteButton postingId={posting.id} />
       </div>
 
-      <p className="text-xs text-neutral-500">예상 면접 질문은 곧 추가됩니다.</p>
     </article>
   );
 }

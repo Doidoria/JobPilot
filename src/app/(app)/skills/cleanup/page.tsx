@@ -10,7 +10,7 @@ export default function SkillCleanupPage() {
       <BackLink href="/skills">내 기술</BackLink>
       <PageHeader
         title="기타 기술 정리"
-        description="공고나 내 기술 등록 때 자동으로 추가된 '기타' 분류 기술에 분류를 붙여요. 기술 사전은 모두가 함께 쓰므로, 한 번 분류하면 다시 바꿀 수 없어요."
+        description="공고나 내 기술 등록 때 자동으로 추가된 '기타' 분류 기술에 분류를 붙여요. 기술 사전은 모두가 함께 쓰므로, 나만 쓰는 기술만 정리할 수 있고 한 번 분류하면 다시 바꿀 수 없어요."
       />
       <Suspense fallback={<p className="text-sm text-neutral-500">불러오는 중…</p>}>
         <EtcList />

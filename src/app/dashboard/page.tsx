@@ -28,6 +28,9 @@ async function DashboardContent() {
           <Link href="/postings" className="px-2 text-sm underline">
             내 공고
           </Link>
+          <Link href="/skills" className="px-2 text-sm underline">
+            내 기술
+          </Link>
           <Link href="/board" className="px-2 text-sm underline">
             지원 현황
           </Link>

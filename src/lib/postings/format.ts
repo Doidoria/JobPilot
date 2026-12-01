@@ -1,5 +1,19 @@
 import type { PostingStatus } from "@/db/schema";
 
+/** 칸반 열 순서 */
+export const POSTING_STATUSES = [
+  "INTERESTED",
+  "APPLIED",
+  "DOCUMENT_PASSED",
+  "INTERVIEW",
+  "ACCEPTED",
+  "REJECTED",
+] as const satisfies readonly PostingStatus[];
+
+export function isPostingStatus(value: string): value is PostingStatus {
+  return (POSTING_STATUSES as readonly string[]).includes(value);
+}
+
 export const POSTING_STATUS_LABELS: Record<PostingStatus, string> = {
   INTERESTED: "관심",
   APPLIED: "지원 완료",

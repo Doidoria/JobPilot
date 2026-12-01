@@ -1,10 +1,11 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import { isPostingStatus } from "@/lib/postings/format";
 import { toFieldErrors, type FieldErrors } from "@/lib/postings/schema";
 import { requireUser } from "@/lib/session";
 import { formText, parseDraftForm } from "@/server/postings/draft-form";
-import { deletePosting, updatePosting } from "@/server/postings/manage-posting";
+import { deletePosting, setPostingStatus, updatePosting } from "@/server/postings/manage-posting";
 
 // postingId는 폼에서 받지만 신뢰하지 않는다. 소유 여부는 서버가 세션의 user_id로 다시 확인한다.
 
@@ -38,4 +39,15 @@ export async function deletePostingAction(_prev: DeleteState, formData: FormData
     return { status: "error", message: "공고를 찾을 수 없어요. 이미 삭제됐을 수 있어요." };
   }
   redirect("/postings");
+}
+
+export type StatusResult = { ok: true } | { ok: false; message: string };
+
+/** 칸반에서 지원 상태 변경. 값은 모두 서버에서 다시 검증한다. */
+export async function changePostingStatusAction(postingId: string, status: string): Promise<StatusResult> {
+  const user = await requireUser();
+  if (!isPostingStatus(status)) return { ok: false, message: "올바르지 않은 상태예요." };
+
+  const result = await setPostingStatus(user.id, postingId, status);
+  return result.ok ? { ok: true } : { ok: false, message: "공고를 찾을 수 없어요." };
 }

@@ -26,7 +26,7 @@ export async function findPostingIdByRawText(userId: string, rawText: string): P
  * 기술명 → skill_id.
  * 별칭 사전에 없는 기술은 사전에 새로 추가한다(category ETC). 같은 키가 동시에 추가돼도 충돌 없이 처리.
  */
-async function resolveSkillIds(tx: Tx, names: string[]): Promise<Map<string, number>> {
+export async function resolveSkillIds(tx: Tx, names: string[]): Promise<Map<string, number>> {
   const displayByKey = new Map<string, string>();
   for (const name of names) {
     const key = normalizeSkillKey(name);

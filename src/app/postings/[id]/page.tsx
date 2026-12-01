@@ -2,12 +2,15 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { DeadlineBadge, SkillChip, StatusBadge } from "@/components/postings/badges";
+import { MatchSection } from "@/components/postings/match-section";
 import { subButtonClass } from "@/components/postings/styles";
 import { todayKst } from "@/lib/date";
 import { careerLabel, deadlineInfo } from "@/lib/postings/format";
 import { EMPLOYMENT_TYPE_LABELS } from "@/lib/postings/schema";
 import { requireUser } from "@/lib/session";
+import { calcMatch } from "@/lib/matching";
 import { getPosting, type PostingSkillItem } from "@/server/postings/queries";
+import { getOwnedLevels } from "@/server/skills/user-skills";
 import { DeleteButton } from "./delete-button";
 
 export default function PostingDetailPage({ params }: PageProps<"/postings/[id]">) {
@@ -33,6 +36,8 @@ async function PostingDetail({ id }: { id: string }) {
   // 다른 사용자의 공고도 "존재하지 않음"으로 응답 (존재 여부를 노출하지 않음)
   if (!posting) notFound();
 
+  const owned = await getOwnedLevels(user.id);
+  const match = calcMatch(posting.skills, owned);
   const required = posting.skills.filter((s) => s.kind === "REQUIRED");
   const preferred = posting.skills.filter((s) => s.kind === "PREFERRED");
 
@@ -56,6 +61,8 @@ async function PostingDetail({ id }: { id: string }) {
           value={new Intl.DateTimeFormat("ko-KR", { timeZone: "Asia/Seoul", dateStyle: "medium" }).format(posting.createdAt)}
         />
       </dl>
+
+      <MatchSection match={match} hasOwnedSkills={owned.size > 0} />
 
       <SkillSection title="필수 기술" items={required} empty="명시된 필수 기술이 없어요." />
       <SkillSection title="우대 기술" items={preferred} empty="명시된 우대 기술이 없어요." />
@@ -81,7 +88,7 @@ async function PostingDetail({ id }: { id: string }) {
         <DeleteButton postingId={posting.id} />
       </div>
 
-      <p className="text-xs text-neutral-500">매칭률·부족 기술·예상 면접 질문은 2주차에 추가됩니다.</p>
+      <p className="text-xs text-neutral-500">예상 면접 질문은 곧 추가됩니다.</p>
     </article>
   );
 }

@@ -34,6 +34,7 @@ const MANUAL_MESSAGES: Record<Extract<AnalyzeState, { status: "manual" }>["reaso
   AUTH: "AI 설정(API 키)에 문제가 있어요. 아래에 직접 입력해 주세요.",
   UNAVAILABLE: "AI 분석에 실패했어요. 잠시 후 다시 시도하거나 아래에 직접 입력해 주세요.",
   INVALID_OUTPUT: "AI가 공고를 제대로 읽지 못했어요. 아래에 직접 입력해 주세요.",
+  DAILY_LIMIT: "오늘 AI 사용 한도를 모두 썼어요. 아래에 직접 입력하거나 내일 다시 시도해 주세요.",
 };
 
 const ACCEPTED_TYPES = IMAGE_ACCEPT.split(",");

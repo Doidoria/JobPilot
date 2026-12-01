@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { rawTextSchema, toFieldErrors, type FieldErrors, type PostingDraft } from "@/lib/postings/schema";
 import { requireUser } from "@/lib/session";
 import { analyzePosting, type AnalyzeFailureReason } from "@/server/ai/analyze-posting";
+import { consumeAiQuota } from "@/server/ai/usage";
 import { createPosting, findPostingIdByHash, findPostingIdByRawText } from "@/server/postings/create-posting";
 import { formText, parseDraftForm } from "@/server/postings/draft-form";
 import { hashImages, parseImages } from "@/server/postings/images";
@@ -23,7 +24,7 @@ export type AnalyzeState =
   | { status: "invalid"; error: string }
   | { status: "duplicate"; postingId: string }
   | { status: "draft"; source: DraftSource; draft: PostingDraft }
-  | { status: "manual"; source: DraftSource; reason: AnalyzeFailureReason };
+  | { status: "manual"; source: DraftSource; reason: AnalyzeFailureReason | "DAILY_LIMIT" };
 
 export async function analyzePostingAction(_prev: AnalyzeState, formData: FormData): Promise<AnalyzeState> {
   const user = await requireUser();
@@ -41,6 +42,8 @@ export async function analyzePostingAction(_prev: AnalyzeState, formData: FormDa
     if (existingId) return { status: "duplicate", postingId: existingId };
 
     const source: DraftSource = { mode, rawText, sourceToken: null };
+    // 오늘 AI 한도를 다 썼으면 호출하지 않고 수동 입력으로 안내
+    if (!(await consumeAiQuota(user.id)).ok) return { status: "manual", source, reason: "DAILY_LIMIT" };
     const result = await analyzePosting({ kind: "text", rawText });
     return result.ok
       ? { status: "draft", source, draft: result.draft }
@@ -55,6 +58,9 @@ export async function analyzePostingAction(_prev: AnalyzeState, formData: FormDa
   if (existingId) return { status: "duplicate", postingId: existingId };
 
   const sourceToken = createSourceToken(user.id, imageHash);
+  if (!(await consumeAiQuota(user.id)).ok) {
+    return { status: "manual", source: { mode, rawText: "", sourceToken }, reason: "DAILY_LIMIT" };
+  }
   const result = await analyzePosting({ kind: "images", images: images.images });
   return result.ok
     ? { status: "draft", source: { mode, rawText: result.postingText ?? "", sourceToken }, draft: result.draft }

@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { requireUser } from "@/lib/session";
+import { consumeAiQuota } from "@/server/ai/usage";
 import { generateInterviewQuestions } from "@/server/ai/interview-questions";
 import { getPosting } from "@/server/postings/queries";
 import { replaceInterviewQuestions } from "@/server/postings/interview-questions";
@@ -29,6 +30,11 @@ export async function generateInterviewQuestionsAction(
   // 소유 확인: 내 공고가 아니면 AI를 호출하지 않는다 (비용·정보 노출 방지)
   const posting = await getPosting(user.id, postingId);
   if (!posting) return { status: "error", message: "공고를 찾을 수 없어요." };
+
+  const quota = await consumeAiQuota(user.id);
+  if (!quota.ok) {
+    return { status: "error", message: `오늘 AI 사용 한도(${quota.limit}회)를 모두 썼어요. 내일 다시 시도해 주세요.` };
+  }
 
   const result = await generateInterviewQuestions(posting);
   // 실패하면 기존 질문은 그대로 둔다

@@ -16,6 +16,8 @@ const serverEnvSchema = z.object({
   AUTH_GOOGLE_SECRET: z.string().min(1, "AUTH_GOOGLE_SECRET이 비어 있습니다."),
   OPENAI_API_KEY: z.string().startsWith("sk-", "OPENAI_API_KEY는 sk- 로 시작해야 합니다."),
   OPENAI_MODEL: z.string().min(1).default("gpt-6-luna"),
+  /** 사용자당 하루 AI 호출 한도 (공고 분석 + 면접 질문 생성 합산, KST 기준) */
+  DAILY_AI_LIMIT: z.coerce.number().int().min(1).max(1000).default(30),
 });
 
 export type ServerEnv = z.infer<typeof serverEnvSchema>;

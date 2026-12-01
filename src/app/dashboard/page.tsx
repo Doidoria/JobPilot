@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { SignOutButton } from "@/components/auth-buttons";
+import { DashboardStats } from "./dashboard-stats";
 import { requireUser } from "@/lib/session";
 
 export default function DashboardPage() {
@@ -43,9 +44,7 @@ async function DashboardContent() {
           <SignOutButton />
         </div>
       </header>
-      <section className="rounded-xl border border-dashed border-neutral-300 p-8 text-center text-sm text-neutral-500 dark:border-neutral-700">
-        공고 집계(기술 요구 빈도·부족 기술·마감 임박)는 2주차에 추가됩니다.
-      </section>
+      <DashboardStats userId={user.id} />
     </>
   );
 }

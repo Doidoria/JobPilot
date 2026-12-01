@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import Link from "next/link";
 import { PageHeader } from "@/components/shell/page-header";
 import { requireUser } from "@/lib/session";
 import { listSkillNames, listUserSkills, USER_SKILLS_MAX } from "@/server/skills/user-skills";
@@ -11,6 +12,9 @@ export default function SkillsPage() {
       <p className="text-sm text-neutral-600 dark:text-neutral-400">
         가진 기술과 숙련도를 등록하면 공고마다 매칭률과 부족한 기술을 계산해요. 별칭도 인식해요(리액트 → React).
       </p>
+      <Link href="/skills/cleanup" className="w-fit text-sm text-indigo-600 underline dark:text-indigo-400">
+        자동 추가된 &apos;기타&apos; 기술 정리 →
+      </Link>
       <Suspense fallback={<p className="text-sm text-neutral-500">불러오는 중…</p>}>
         <SkillsContent />
       </Suspense>

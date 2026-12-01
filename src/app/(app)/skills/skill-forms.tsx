@@ -10,6 +10,7 @@ import {
 } from "@/app/actions/skills";
 import { buttonClass, inputClass } from "@/components/postings/styles";
 import { LEVEL_LABELS } from "@/lib/matching";
+import { isSkillCategory, SKILL_CATEGORY_LABELS } from "@/lib/skills/category";
 
 const LEVELS = [1, 2, 3] as const;
 
@@ -65,7 +66,7 @@ export function SkillRow({ skillId, name, category, level }: { skillId: number; 
   return (
     <li className="flex flex-wrap items-center gap-3 rounded-lg border border-neutral-200 px-3 py-2 text-sm dark:border-neutral-800">
       <span className="font-medium">{name}</span>
-      <span className="text-xs text-neutral-500">{category}</span>
+      <span className="text-xs text-neutral-500">{isSkillCategory(category) ? SKILL_CATEGORY_LABELS[category] : category}</span>
       <span className="ml-auto flex items-center gap-2">
         <select
           aria-label={`${name} 레벨`}

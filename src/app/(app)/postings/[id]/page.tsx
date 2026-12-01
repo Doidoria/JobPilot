@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { BackLink } from "@/components/shell/page-header";
 import { DeadlineBadge, SkillChip, StatusBadge } from "@/components/postings/badges";
 import { MatchSection } from "@/components/postings/match-section";
 import { subButtonClass } from "@/components/postings/styles";
@@ -17,12 +18,8 @@ import { InterviewSection } from "./interview-section";
 
 export default function PostingDetailPage({ params }: PageProps<"/postings/[id]">) {
   return (
-    <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-6 px-6 py-10">
-      <nav className="flex items-center gap-3 text-sm text-neutral-600 dark:text-neutral-400">
-        <Link href="/postings" className="underline">
-          ← 내 공고
-        </Link>
-      </nav>
+    <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-5 px-4 py-6 sm:gap-6 sm:px-6 sm:py-10">
+      <BackLink href="/postings">내 공고</BackLink>
       <Suspense fallback={<p className="text-sm text-neutral-500">불러오는 중…</p>}>
         {params.then(({ id }) => (
           <PostingDetail id={id} />
@@ -47,14 +44,14 @@ async function PostingDetail({ id }: { id: string }) {
     <article className="flex flex-col gap-6">
       <header className="flex flex-col gap-2">
         <p className="text-sm text-neutral-500">{posting.company}</p>
-        <h1 className="text-2xl font-bold">{posting.title}</h1>
-        <div className="flex items-center gap-2">
+        <h1 className="break-words text-xl font-bold sm:text-2xl">{posting.title}</h1>
+        <div className="flex flex-wrap items-center gap-2">
           <StatusBadge status={posting.status} />
           <DeadlineBadge info={deadlineInfo(posting.deadline, todayKst())} />
         </div>
       </header>
 
-      <dl className="grid grid-cols-2 gap-4 rounded-xl border border-neutral-200 p-4 text-sm sm:grid-cols-4 dark:border-neutral-800">
+      <dl className="grid grid-cols-2 gap-4 rounded-xl border border-neutral-200 bg-white p-4 text-sm shadow-sm sm:grid-cols-4 dark:border-neutral-800 dark:bg-neutral-900/40">
         <Info label="고용형태" value={posting.employmentType ? EMPLOYMENT_TYPE_LABELS[posting.employmentType] : "미기재"} />
         <Info label="경력" value={careerLabel(posting.careerMin, posting.careerMax)} />
         <Info label="마감일" value={posting.deadline ?? "상시"} />

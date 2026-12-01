@@ -1,5 +1,5 @@
 import { Suspense } from "react";
-import Link from "next/link";
+import { BackLink, PageHeader } from "@/components/shell/page-header";
 import { notFound } from "next/navigation";
 import type { PostingDraft } from "@/lib/postings/schema";
 import { requireUser } from "@/lib/session";
@@ -8,17 +8,13 @@ import { PostingEditForm } from "./posting-edit-form";
 
 export default function PostingEditPage({ params }: PageProps<"/postings/[id]/edit">) {
   return (
-    <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-6 px-6 py-10">
-      <nav className="text-sm text-neutral-600 dark:text-neutral-400">
-        <Suspense fallback={<span>← 공고</span>}>
-          {params.then(({ id }) => (
-            <Link href={`/postings/${id}`} className="underline">
-              ← 공고로 돌아가기
-            </Link>
-          ))}
-        </Suspense>
-      </nav>
-      <h1 className="text-2xl font-bold">공고 수정</h1>
+    <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-5 px-4 py-6 sm:gap-6 sm:px-6 sm:py-10">
+      <Suspense fallback={<BackLink href="/postings">내 공고</BackLink>}>
+        {params.then(({ id }) => (
+          <BackLink href={`/postings/${id}`}>공고로 돌아가기</BackLink>
+        ))}
+      </Suspense>
+      <PageHeader title="공고 수정" />
       <Suspense fallback={<p className="text-sm text-neutral-500">불러오는 중…</p>}>
         {params.then(({ id }) => (
           <EditContent id={id} />

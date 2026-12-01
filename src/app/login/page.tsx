@@ -5,7 +5,7 @@ import { getCurrentUser } from "@/lib/session";
 
 export default function LoginPage() {
   return (
-    <main className="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center gap-6 px-6 py-24">
+    <main className="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center gap-6 px-4 py-16 sm:px-6 sm:py-24">
       <div className="space-y-1">
         <h1 className="text-2xl font-bold">로그인</h1>
         <p className="text-sm text-neutral-600 dark:text-neutral-400">

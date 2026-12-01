@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { requireUser } from "@/lib/session";
+import { checkRateLimit, rateLimitMessage } from "@/server/rate-limit";
 import { consumeAiQuota } from "@/server/ai/usage";
 import { generateInterviewQuestions } from "@/server/ai/interview-questions";
 import { getPosting } from "@/server/postings/queries";
@@ -24,6 +25,8 @@ export async function generateInterviewQuestionsAction(
   formData: FormData,
 ): Promise<GenerateQuestionsState> {
   const user = await requireUser();
+  const rate = await checkRateLimit(user.id, "ai");
+  if (!rate.ok) return { status: "error", message: rateLimitMessage(rate.retryAfterSec) };
   const rawId = formData.get("postingId");
   const postingId = typeof rawId === "string" ? rawId : "";
 
@@ -36,6 +39,7 @@ export async function generateInterviewQuestionsAction(
     return { status: "error", message: `오늘 AI 사용 한도(${quota.limit}회)를 모두 썼어요. 내일 다시 시도해 주세요.` };
   }
 
+  revalidatePath(`/postings/${posting.id}`); // "남은 횟수" 표시 갱신 (실패해도 횟수는 차감됨)
   const result = await generateInterviewQuestions(posting);
   // 실패하면 기존 질문은 그대로 둔다
   if (!result.ok) return { status: "error", message: MESSAGES[result.reason] };

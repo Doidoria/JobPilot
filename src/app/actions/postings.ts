@@ -1,6 +1,8 @@
 "use server";
 
+import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { POSTINGS_MAX_PER_USER } from "@/lib/limits";
 import { rawTextSchema, toFieldErrors, type FieldErrors, type PostingDraft } from "@/lib/postings/schema";
 import { requireUser } from "@/lib/session";
 import { analyzePosting, type AnalyzeFailureReason } from "@/server/ai/analyze-posting";
@@ -8,6 +10,7 @@ import { consumeAiQuota } from "@/server/ai/usage";
 import { createPosting, findPostingIdByHash, findPostingIdByRawText } from "@/server/postings/create-posting";
 import { formText, parseDraftForm } from "@/server/postings/draft-form";
 import { hashImages, parseImages } from "@/server/postings/images";
+import { checkRateLimit, rateLimitMessage } from "@/server/rate-limit";
 import { createSourceToken, verifySourceToken } from "@/server/postings/source-token";
 
 // ─────────────────────────────────────────────
@@ -28,6 +31,8 @@ export type AnalyzeState =
 
 export async function analyzePostingAction(_prev: AnalyzeState, formData: FormData): Promise<AnalyzeState> {
   const user = await requireUser();
+  const rate = await checkRateLimit(user.id, "ai");
+  if (!rate.ok) return { status: "invalid", error: rateLimitMessage(rate.retryAfterSec) };
   const mode: InputMode = formData.get("mode") === "image" ? "image" : "text";
 
   if (mode === "text") {
@@ -44,6 +49,7 @@ export async function analyzePostingAction(_prev: AnalyzeState, formData: FormDa
     const source: DraftSource = { mode, rawText, sourceToken: null };
     // 오늘 AI 한도를 다 썼으면 호출하지 않고 수동 입력으로 안내
     if (!(await consumeAiQuota(user.id)).ok) return { status: "manual", source, reason: "DAILY_LIMIT" };
+    revalidatePath("/postings/new");
     const result = await analyzePosting({ kind: "text", rawText });
     return result.ok
       ? { status: "draft", source, draft: result.draft }
@@ -61,6 +67,7 @@ export async function analyzePostingAction(_prev: AnalyzeState, formData: FormDa
   if (!(await consumeAiQuota(user.id)).ok) {
     return { status: "manual", source: { mode, rawText: "", sourceToken }, reason: "DAILY_LIMIT" };
   }
+  revalidatePath("/postings/new");
   const result = await analyzePosting({ kind: "images", images: images.images });
   return result.ok
     ? { status: "draft", source: { mode, rawText: result.postingText ?? "", sourceToken }, draft: result.draft }
@@ -79,6 +86,9 @@ export type SaveState =
 export async function savePostingAction(_prev: SaveState, formData: FormData): Promise<SaveState> {
   // 클라이언트가 보낸 값은 전부 다시 검증한다. user_id는 폼이 아니라 세션에서만 가져온다.
   const user = await requireUser();
+
+  const rate = await checkRateLimit(user.id, "write");
+  if (!rate.ok) return { status: "error", errors: {}, message: rateLimitMessage(rate.retryAfterSec) };
 
   const raw = rawTextSchema.safeParse(formText(formData, "rawText"));
   if (!raw.success) {
@@ -102,6 +112,13 @@ export async function savePostingAction(_prev: SaveState, formData: FormData): P
   }
 
   const result = await createPosting(user.id, raw.data, draft.data, rawHash);
+  if (!result.ok && result.reason === "LIMIT") {
+    return {
+      status: "error",
+      errors: {},
+      message: `저장할 수 있는 공고는 최대 ${POSTINGS_MAX_PER_USER}개예요. 안 쓰는 공고를 삭제한 뒤 다시 시도해 주세요.`,
+    };
+  }
   if (!result.ok) return { status: "duplicate", postingId: result.postingId };
   // 저장 성공 → 상세 화면으로 (redirect는 예외로 동작하므로 try/catch 밖에서 호출)
   redirect(`/postings/${result.postingId}`);

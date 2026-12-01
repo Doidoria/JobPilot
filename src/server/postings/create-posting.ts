@@ -1,7 +1,8 @@
 import "server-only";
-import { and, eq, inArray } from "drizzle-orm";
+import { and, count, eq, inArray } from "drizzle-orm";
 import { db } from "@/db";
-import { postingSkills, postings, skillAliases, skills, type PostingSkillKind } from "@/db/schema";
+import { postingSkills, postings, skillAliases, skills, users, type PostingSkillKind } from "@/db/schema";
+import { POSTINGS_MAX_PER_USER } from "@/lib/limits";
 import type { PostingDraft } from "@/lib/postings/schema";
 import { normalizeSkillKey } from "@/lib/skills/normalize";
 import { hashRawText } from "./hash";
@@ -104,7 +105,8 @@ export async function insertPostingSkills(
 
 export type CreatePostingResult =
   | { ok: true; postingId: string }
-  | { ok: false; reason: "DUPLICATE"; postingId: string | null };
+  | { ok: false; reason: "DUPLICATE"; postingId: string | null }
+  | { ok: false; reason: "LIMIT" };
 
 const UNIQUE_VIOLATION = "23505";
 
@@ -127,6 +129,11 @@ export async function createPosting(
 ): Promise<CreatePostingResult> {
   try {
     const postingId = await db.transaction(async (tx) => {
+      // 사용자 행을 잠가 같은 사용자의 동시 저장이 개수 한도를 넘지 않게 한다
+      await tx.select({ id: users.id }).from(users).where(eq(users.id, userId)).for("update");
+      const [{ n }] = await tx.select({ n: count() }).from(postings).where(eq(postings.userId, userId));
+      if (n >= POSTINGS_MAX_PER_USER) return null;
+
       const [posting] = await tx
         .insert(postings)
         .values({
@@ -147,6 +154,7 @@ export async function createPosting(
       return posting.id;
     });
 
+    if (postingId === null) return { ok: false, reason: "LIMIT" };
     return { ok: true, postingId };
   } catch (err) {
     if (isUniqueViolation(err)) {

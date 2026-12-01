@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { BackLink, PageHeader } from "@/components/shell/page-header";
+import { AiUsageNote } from "@/components/ai-usage-note";
 import { requireUser } from "@/lib/session";
 import { PostingCreateForm } from "./posting-create-form";
 
@@ -18,5 +19,10 @@ export default function NewPostingPage() {
 async function AuthedForm() {
   // 비로그인 사용자는 폼 자체를 보지 못한다. (Server Action에서도 다시 확인)
   await requireUser();
-  return <PostingCreateForm />;
+  return (
+    <>
+      <AiUsageNote />
+      <PostingCreateForm />
+    </>
+  );
 }

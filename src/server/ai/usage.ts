@@ -1,11 +1,25 @@
 import "server-only";
-import { sql } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { aiUsage } from "@/db/schema";
 import { env } from "@/lib/env";
 import { todayKst } from "@/lib/date";
 
 export type QuotaResult = { ok: true; used: number; limit: number } | { ok: false; limit: number };
+
+/** 오늘 사용 횟수 (표시용, 증가시키지 않는다) */
+export async function getAiUsage(
+  userId: string,
+  limit: number = env.DAILY_AI_LIMIT,
+  today: string = todayKst(),
+): Promise<{ used: number; limit: number; remaining: number }> {
+  const [row] = await db
+    .select({ count: aiUsage.count })
+    .from(aiUsage)
+    .where(and(eq(aiUsage.userId, userId), eq(aiUsage.date, today)));
+  const used = row?.count ?? 0;
+  return { used, limit, remaining: Math.max(0, limit - used) };
+}
 
 /**
  * 오늘(KST) AI 호출 1회분을 확보한다. OpenAI를 부르기 직전에 호출한다.

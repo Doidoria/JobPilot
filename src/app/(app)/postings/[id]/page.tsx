@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { AiUsageNote } from "@/components/ai-usage-note";
 import { BackLink } from "@/components/shell/page-header";
 import { DeadlineBadge, SkillChip, StatusBadge } from "@/components/postings/badges";
 import { MatchSection } from "@/components/postings/match-section";
@@ -74,6 +75,7 @@ async function PostingDetail({ id }: { id: string }) {
       )}
 
       <InterviewSection postingId={posting.id} questions={questions} />
+      <AiUsageNote />
 
       <details className="rounded-xl border border-neutral-200 p-4 text-sm dark:border-neutral-800">
         <summary className="cursor-pointer font-semibold">공고 원문</summary>

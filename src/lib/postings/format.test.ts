@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { careerLabel, deadlineInfo, isPostingStatus } from "./format";
+import { careerLabel, deadlineInfo, interviewLabel, isPostingStatus } from "./format";
 
 describe("deadlineInfo", () => {
   const today = "2026-12-01";
@@ -47,5 +47,13 @@ describe("isPostingStatus", () => {
     expect(isPostingStatus("interview")).toBe(false);
     expect(isPostingStatus("HIRED")).toBe(false);
     expect(isPostingStatus("")).toBe(false);
+  });
+});
+
+describe("interviewLabel", () => {
+  it("미래는 D-day, 지난 날짜는 '마감'이 아니라 '지남'", () => {
+    expect(interviewLabel("2026-12-04", "2026-12-01")).toBe("D-3");
+    expect(interviewLabel("2026-12-01", "2026-12-01")).toBe("D-Day");
+    expect(interviewLabel("2026-11-28", "2026-12-01")).toBe("지남");
   });
 });

@@ -7,7 +7,7 @@ import { DeadlineBadge, SkillChip, StatusBadge } from "@/components/postings/bad
 import { MatchSection } from "@/components/postings/match-section";
 import { subButtonClass } from "@/components/postings/styles";
 import { todayKst } from "@/lib/date";
-import { careerLabel, deadlineInfo } from "@/lib/postings/format";
+import { careerLabel, deadlineInfo, interviewLabel } from "@/lib/postings/format";
 import { EMPLOYMENT_TYPE_LABELS } from "@/lib/postings/schema";
 import { requireUser } from "@/lib/session";
 import { calcMatch } from "@/lib/matching";
@@ -52,7 +52,7 @@ async function PostingDetail({ id }: { id: string }) {
           <DeadlineBadge info={deadlineInfo(posting.deadline, todayKst())} />
           {posting.interviewOn && (
             <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-800 dark:bg-amber-950 dark:text-amber-300" data-testid="interview-badge">
-              면접 {posting.interviewOn} · {deadlineInfo(posting.interviewOn, todayKst()).label}
+              면접 {posting.interviewOn} · {interviewLabel(posting.interviewOn, todayKst())}
             </span>
           )}
         </div>

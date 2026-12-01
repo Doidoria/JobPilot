@@ -51,3 +51,9 @@ export function careerLabel(min: number | null, max: number | null): string {
   if (min !== null) return `${min}년 이상`;
   return `${max}년 이하`;
 }
+
+/** 면접 날짜 → "D-3" / "D-Day" / "지남" (마감 표시와 달리 지난 날짜는 "마감"이 아니라 "지남") */
+export function interviewLabel(interviewOn: string, today: string): string {
+  const info = deadlineInfo(interviewOn, today);
+  return info.closed ? "지남" : info.label;
+}

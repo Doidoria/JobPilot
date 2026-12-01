@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { StatusBadge } from "@/components/postings/badges";
 import { todayKst } from "@/lib/date";
-import { deadlineInfo, POSTING_STATUSES } from "@/lib/postings/format";
+import { deadlineInfo, interviewLabel, POSTING_STATUSES } from "@/lib/postings/format";
 import { getDashboardData, INTERVIEW_DAYS, URGENT_DAYS, type DemandItem } from "@/server/dashboard/queries";
 
 export async function DashboardStats({ userId }: { userId: string }) {
@@ -87,7 +87,7 @@ export async function DashboardStats({ userId }: { userId: string }) {
                   {i.company} · {i.title}
                 </Link>
                 <span className="shrink-0 text-xs font-semibold text-amber-800 dark:text-amber-300">
-                  {i.interviewOn} · {deadlineInfo(i.interviewOn, today).label}
+                  {i.interviewOn} · {interviewLabel(i.interviewOn, today)}
                 </span>
               </li>
             ))}

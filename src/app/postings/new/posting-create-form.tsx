@@ -10,7 +10,6 @@ import {
   type ClipboardEvent as ReactClipboardEvent,
   type DragEvent,
   type FormEvent,
-  type ReactNode,
 } from "react";
 import {
   analyzePostingAction,
@@ -20,10 +19,10 @@ import {
   type InputMode,
   type SaveState,
 } from "@/app/actions/postings";
+import { DraftFields, EMPTY_DRAFT, Field } from "@/components/postings/draft-fields";
+import { buttonClass, inputClass } from "@/components/postings/styles";
 import { prepareImages } from "@/lib/postings/prepare-images";
 import {
-  EMPLOYMENT_TYPE_LABELS,
-  EMPLOYMENT_TYPES,
   IMAGE_ACCEPT,
   RAW_TEXT_MAX,
   type FieldErrors,
@@ -37,26 +36,9 @@ const MANUAL_MESSAGES: Record<Extract<AnalyzeState, { status: "manual" }>["reaso
   INVALID_OUTPUT: "AI가 공고를 제대로 읽지 못했어요. 아래에 직접 입력해 주세요.",
 };
 
-const EMPTY_DRAFT: PostingDraft = {
-  company: "",
-  title: "",
-  employmentType: null,
-  careerMin: null,
-  careerMax: null,
-  deadline: null,
-  summary: null,
-  requiredSkills: [],
-  preferredSkills: [],
-};
-
 const ACCEPTED_TYPES = IMAGE_ACCEPT.split(",");
 const SOURCE_IMAGE_LIMIT = 6;
 const SOURCE_IMAGE_MAX_BYTES = 20 * 1024 * 1024;
-
-const inputClass =
-  "w-full rounded-lg border border-neutral-300 bg-transparent px-3 py-2 text-sm outline-none focus:border-neutral-900 dark:border-neutral-700 dark:focus:border-neutral-200";
-const buttonClass =
-  "rounded-lg bg-neutral-900 px-4 py-2 text-sm font-medium text-white hover:bg-neutral-700 disabled:opacity-50 dark:bg-white dark:text-neutral-900 dark:hover:bg-neutral-200";
 
 type SourceImage = { id: string; file: File; url: string };
 
@@ -319,43 +301,7 @@ function ConfirmForm({
       </p>
       {source.sourceToken && <input type="hidden" name="sourceToken" value={source.sourceToken} />}
 
-      <div className="grid gap-4 sm:grid-cols-2">
-        <Field label="회사명" error={errors.company}>
-          <input name="company" defaultValue={initial.company} className={inputClass} required maxLength={100} />
-        </Field>
-        <Field label="포지션" error={errors.title}>
-          <input name="title" defaultValue={initial.title} className={inputClass} required maxLength={200} />
-        </Field>
-        <Field label="고용형태" error={errors.employmentType}>
-          <select name="employmentType" defaultValue={initial.employmentType ?? ""} className={inputClass}>
-            <option value="">미기재</option>
-            {EMPLOYMENT_TYPES.map((t) => (
-              <option key={t} value={t}>
-                {EMPLOYMENT_TYPE_LABELS[t]}
-              </option>
-            ))}
-          </select>
-        </Field>
-        <Field label="마감일 (비우면 상시)" error={errors.deadline}>
-          <input type="date" name="deadline" defaultValue={initial.deadline ?? ""} className={inputClass} />
-        </Field>
-        <Field label="최소 경력(년, 신입 0)" error={errors.careerMin}>
-          <input type="number" name="careerMin" min={0} max={30} defaultValue={initial.careerMin ?? ""} className={inputClass} />
-        </Field>
-        <Field label="최대 경력(년, 비우면 무관)" error={errors.careerMax}>
-          <input type="number" name="careerMax" min={0} max={30} defaultValue={initial.careerMax ?? ""} className={inputClass} />
-        </Field>
-      </div>
-
-      <Field label="필수 기술 (쉼표로 구분)" error={errors.requiredSkills}>
-        <input name="requiredSkills" defaultValue={initial.requiredSkills.join(", ")} className={inputClass} />
-      </Field>
-      <Field label="우대 기술 (쉼표로 구분)" error={errors.preferredSkills}>
-        <input name="preferredSkills" defaultValue={initial.preferredSkills.join(", ")} className={inputClass} />
-      </Field>
-      <Field label="요약" error={errors.summary}>
-        <textarea name="summary" rows={3} maxLength={1000} defaultValue={initial.summary ?? ""} className={inputClass} />
-      </Field>
+      <DraftFields initial={initial} errors={errors} />
 
       {source.mode === "image" ? (
         // 이미지 입력: AI가 읽은 원문을 보여주고 고칠 수 있게 한다 (AI 실패 시 직접 입력)
@@ -392,15 +338,5 @@ function ConfirmForm({
         </button>
       </div>
     </form>
-  );
-}
-
-function Field({ label, error, children }: { label: string; error?: string; children: ReactNode }) {
-  return (
-    <label className="flex flex-col gap-1.5 text-sm">
-      <span className="font-medium">{label}</span>
-      {children}
-      {error && <span className="text-xs text-red-600">{error}</span>}
-    </label>
   );
 }

@@ -13,7 +13,7 @@ import type { EmploymentType } from "@/lib/postings/schema";
 
 // 모든 조회는 user_id 조건을 포함한다. 다른 사용자의 공고는 "없는 것"과 똑같이 취급(404).
 
-const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+export const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export type PostingListItem = {
   id: string;

@@ -6,7 +6,7 @@ import type { PostingDraft } from "@/lib/postings/schema";
 import { normalizeSkillKey } from "@/lib/skills/normalize";
 import { hashRawText } from "./hash";
 
-type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
+export type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
 /** 같은 사용자·같은 출처 해시(텍스트 정규화 해시 또는 이미지 해시)의 기존 공고 id */
 export async function findPostingIdByHash(userId: string, rawHash: string): Promise<string | null> {
@@ -74,6 +74,34 @@ async function resolveSkillIds(tx: Tx, names: string[]): Promise<Map<string, num
   return out;
 }
 
+/**
+ * 공고의 필수·우대 기술을 저장한다 (기술명 정규화 → skill_id). 호출자가 트랜잭션을 연다.
+ * 같은 기술이 필수·우대에 모두 있으면 필수 우선 (PK: posting_id + skill_id)
+ */
+export async function insertPostingSkills(
+  tx: Tx,
+  postingId: string,
+  draft: Pick<PostingDraft, "requiredSkills" | "preferredSkills">,
+): Promise<void> {
+  const idByName = await resolveSkillIds(tx, [...draft.requiredSkills, ...draft.preferredSkills]);
+
+  const kindBySkill = new Map<number, PostingSkillKind>();
+  for (const name of draft.requiredSkills) {
+    const id = idByName.get(name);
+    if (id !== undefined) kindBySkill.set(id, "REQUIRED");
+  }
+  for (const name of draft.preferredSkills) {
+    const id = idByName.get(name);
+    if (id !== undefined && !kindBySkill.has(id)) kindBySkill.set(id, "PREFERRED");
+  }
+
+  if (kindBySkill.size > 0) {
+    await tx
+      .insert(postingSkills)
+      .values([...kindBySkill].map(([skillId, kind]) => ({ postingId, skillId, kind })));
+  }
+}
+
 export type CreatePostingResult =
   | { ok: true; postingId: string }
   | { ok: false; reason: "DUPLICATE"; postingId: string | null };
@@ -115,24 +143,7 @@ export async function createPosting(
         })
         .returning({ id: postings.id });
 
-      const idByName = await resolveSkillIds(tx, [...draft.requiredSkills, ...draft.preferredSkills]);
-
-      // 같은 기술이 필수·우대에 모두 있으면 필수 우선 (PK: posting_id + skill_id)
-      const kindBySkill = new Map<number, PostingSkillKind>();
-      for (const name of draft.requiredSkills) {
-        const id = idByName.get(name);
-        if (id !== undefined) kindBySkill.set(id, "REQUIRED");
-      }
-      for (const name of draft.preferredSkills) {
-        const id = idByName.get(name);
-        if (id !== undefined && !kindBySkill.has(id)) kindBySkill.set(id, "PREFERRED");
-      }
-
-      if (kindBySkill.size > 0) {
-        await tx
-          .insert(postingSkills)
-          .values([...kindBySkill].map(([skillId, kind]) => ({ postingId: posting.id, skillId, kind })));
-      }
+      await insertPostingSkills(tx, posting.id, draft);
       return posting.id;
     });
 

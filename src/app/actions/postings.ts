@@ -1,19 +1,11 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import {
-  EMPLOYMENT_TYPES,
-  postingDraftSchema,
-  rawTextSchema,
-  splitSkills,
-  toFieldErrors,
-  type EmploymentType,
-  type FieldErrors,
-  type PostingDraft,
-} from "@/lib/postings/schema";
+import { rawTextSchema, toFieldErrors, type FieldErrors, type PostingDraft } from "@/lib/postings/schema";
 import { requireUser } from "@/lib/session";
 import { analyzePosting, type AnalyzeFailureReason } from "@/server/ai/analyze-posting";
 import { createPosting, findPostingIdByHash, findPostingIdByRawText } from "@/server/postings/create-posting";
+import { formText, parseDraftForm } from "@/server/postings/draft-form";
 import { hashImages, parseImages } from "@/server/postings/images";
 import { createSourceToken, verifySourceToken } from "@/server/postings/source-token";
 
@@ -78,32 +70,17 @@ export type SaveState =
   | { status: "error"; errors: FieldErrors; message: string }
   | { status: "duplicate"; postingId: string | null };
 
-function text(formData: FormData, key: string): string {
-  const v = formData.get(key);
-  return typeof v === "string" ? v.trim() : "";
-}
-
-function optionalInt(value: string): number | null {
-  if (value === "") return null;
-  const n = Number(value);
-  return Number.isFinite(n) ? n : Number.NaN; // NaN → zod에서 "정수" 오류
-}
-
-function optionalEmploymentType(value: string): EmploymentType | null {
-  return (EMPLOYMENT_TYPES as readonly string[]).includes(value) ? (value as EmploymentType) : null;
-}
-
 export async function savePostingAction(_prev: SaveState, formData: FormData): Promise<SaveState> {
   // 클라이언트가 보낸 값은 전부 다시 검증한다. user_id는 폼이 아니라 세션에서만 가져온다.
   const user = await requireUser();
 
-  const raw = rawTextSchema.safeParse(text(formData, "rawText"));
+  const raw = rawTextSchema.safeParse(formText(formData, "rawText"));
   if (!raw.success) {
     return { status: "error", errors: { rawText: raw.error.issues[0]?.message }, message: "공고 원문을 확인해 주세요." };
   }
 
   // 이미지 입력: 서명 검증된 이미지 해시로 중복 판정. 텍스트 입력: 원문 해시.
-  const token = text(formData, "sourceToken");
+  const token = formText(formData, "sourceToken");
   let rawHash: string | undefined;
   if (token) {
     const verified = verifySourceToken(user.id, token);
@@ -113,17 +90,7 @@ export async function savePostingAction(_prev: SaveState, formData: FormData): P
     rawHash = verified;
   }
 
-  const draft = postingDraftSchema.safeParse({
-    company: text(formData, "company"),
-    title: text(formData, "title"),
-    employmentType: optionalEmploymentType(text(formData, "employmentType")),
-    careerMin: optionalInt(text(formData, "careerMin")),
-    careerMax: optionalInt(text(formData, "careerMax")),
-    deadline: text(formData, "deadline") || null,
-    summary: text(formData, "summary") || null,
-    requiredSkills: splitSkills(text(formData, "requiredSkills")),
-    preferredSkills: splitSkills(text(formData, "preferredSkills")),
-  });
+  const draft = parseDraftForm(formData);
   if (!draft.success) {
     return { status: "error", errors: toFieldErrors(draft.error), message: "입력값을 확인해 주세요." };
   }

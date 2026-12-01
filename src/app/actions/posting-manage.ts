@@ -1,0 +1,41 @@
+"use server";
+
+import { redirect } from "next/navigation";
+import { toFieldErrors, type FieldErrors } from "@/lib/postings/schema";
+import { requireUser } from "@/lib/session";
+import { formText, parseDraftForm } from "@/server/postings/draft-form";
+import { deletePosting, updatePosting } from "@/server/postings/manage-posting";
+
+// postingId는 폼에서 받지만 신뢰하지 않는다. 소유 여부는 서버가 세션의 user_id로 다시 확인한다.
+
+export type UpdateState =
+  | { status: "idle" }
+  | { status: "error"; errors: FieldErrors; message: string };
+
+export async function updatePostingAction(_prev: UpdateState, formData: FormData): Promise<UpdateState> {
+  const user = await requireUser();
+  const postingId = formText(formData, "postingId");
+
+  const draft = parseDraftForm(formData);
+  if (!draft.success) {
+    return { status: "error", errors: toFieldErrors(draft.error), message: "입력값을 확인해 주세요." };
+  }
+
+  const result = await updatePosting(user.id, postingId, draft.data);
+  if (!result.ok) {
+    return { status: "error", errors: {}, message: "공고를 찾을 수 없어요. 이미 삭제됐을 수 있어요." };
+  }
+  redirect(`/postings/${postingId}`);
+}
+
+export type DeleteState = { status: "idle" } | { status: "error"; message: string };
+
+export async function deletePostingAction(_prev: DeleteState, formData: FormData): Promise<DeleteState> {
+  const user = await requireUser();
+
+  const result = await deletePosting(user.id, formText(formData, "postingId"));
+  if (!result.ok) {
+    return { status: "error", message: "공고를 찾을 수 없어요. 이미 삭제됐을 수 있어요." };
+  }
+  redirect("/postings");
+}

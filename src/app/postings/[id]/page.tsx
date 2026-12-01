@@ -2,11 +2,13 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { DeadlineBadge, SkillChip, StatusBadge } from "@/components/postings/badges";
+import { subButtonClass } from "@/components/postings/styles";
 import { todayKst } from "@/lib/date";
 import { careerLabel, deadlineInfo } from "@/lib/postings/format";
 import { EMPLOYMENT_TYPE_LABELS } from "@/lib/postings/schema";
 import { requireUser } from "@/lib/session";
 import { getPosting, type PostingSkillItem } from "@/server/postings/queries";
+import { DeleteButton } from "./delete-button";
 
 export default function PostingDetailPage({ params }: PageProps<"/postings/[id]">) {
   return (
@@ -71,6 +73,13 @@ async function PostingDetail({ id }: { id: string }) {
           {posting.rawText}
         </pre>
       </details>
+
+      <div className="flex flex-wrap items-center gap-2 border-t border-neutral-200 pt-4 dark:border-neutral-800">
+        <Link href={`/postings/${posting.id}/edit`} className={subButtonClass}>
+          수정
+        </Link>
+        <DeleteButton postingId={posting.id} />
+      </div>
 
       <p className="text-xs text-neutral-500">매칭률·부족 기술·예상 면접 질문은 2주차에 추가됩니다.</p>
     </article>

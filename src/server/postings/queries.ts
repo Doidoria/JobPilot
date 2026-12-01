@@ -66,6 +66,8 @@ export type PostingDetail = {
   deadline: string | null;
   summary: string | null;
   status: PostingStatus;
+  memo: string | null;
+  interviewOn: string | null;
   rawText: string;
   createdAt: Date;
   skills: PostingSkillItem[];
@@ -87,6 +89,8 @@ export async function getPosting(userId: string, postingId: string): Promise<Pos
       deadline: postings.deadline,
       summary: postings.summary,
       status: postings.status,
+      memo: postings.memo,
+      interviewOn: postings.interviewOn,
       rawText: postings.rawText,
       createdAt: postings.createdAt,
     })

@@ -171,6 +171,10 @@ export const postings = pgTable(
     /** null = 상시채용/미기재 */
     deadline: date("deadline", { mode: "string" }),
     status: postingStatus("status").notNull().default("INTERESTED"),
+    /** 지원 메모 (사용자 입력, 최대 2000자) */
+    memo: text("memo"),
+    /** 면접 일정 날짜(KST 기준 날짜). null = 미정 */
+    interviewOn: date("interview_on", { mode: "string" }),
     rawText: text("raw_text").notNull(),
     /** 정규화한 원문의 SHA-256 — 같은 공고 중복 등록·재분석 방지 */
     rawHash: text("raw_hash").notNull(),
@@ -184,6 +188,7 @@ export const postings = pgTable(
     unique("postings_user_raw_hash_uq").on(t.userId, t.rawHash),
     index("postings_user_status_idx").on(t.userId, t.status),
     index("postings_user_deadline_idx").on(t.userId, t.deadline),
+    check("postings_memo_len_check", sql`${t.memo} is null or char_length(${t.memo}) <= 2000`),
     check("postings_career_min_check", sql`${t.careerMin} is null or ${t.careerMin} >= 0`),
     check(
       "postings_career_range_check",

@@ -2,7 +2,7 @@ import Link from "next/link";
 import { StatusBadge } from "@/components/postings/badges";
 import { todayKst } from "@/lib/date";
 import { deadlineInfo, POSTING_STATUSES } from "@/lib/postings/format";
-import { getDashboardData, URGENT_DAYS, type DemandItem } from "@/server/dashboard/queries";
+import { getDashboardData, INTERVIEW_DAYS, URGENT_DAYS, type DemandItem } from "@/server/dashboard/queries";
 
 export async function DashboardStats({ userId }: { userId: string }) {
   const today = todayKst();
@@ -74,6 +74,26 @@ export async function DashboardStats({ userId }: { userId: string }) {
           )}
         </section>
       </div>
+
+      {data.interviews.length > 0 && (
+        <section className="flex flex-col gap-2 rounded-xl border border-amber-300 bg-amber-50 p-4 dark:border-amber-900 dark:bg-amber-950/30">
+          <h2 className="text-sm font-semibold">
+            다가오는 면접 <span className="font-normal text-neutral-500">{INTERVIEW_DAYS}일 이내</span>
+          </h2>
+          <ul className="flex flex-col gap-1.5" data-testid="interview-list">
+            {data.interviews.map((i) => (
+              <li key={i.id} className="flex items-center justify-between gap-2 text-sm">
+                <Link href={`/postings/${i.id}`} className="truncate hover:underline">
+                  {i.company} · {i.title}
+                </Link>
+                <span className="shrink-0 text-xs font-semibold text-amber-800 dark:text-amber-300">
+                  {i.interviewOn} · {deadlineInfo(i.interviewOn, today).label}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       <div className="grid gap-6 lg:grid-cols-2">
         <section className="flex flex-col gap-3 rounded-xl border border-neutral-200 p-4 dark:border-neutral-800">

@@ -10,6 +10,8 @@ import { getOwnedLevels } from "@/server/skills/user-skills";
 export type StatusCounts = Record<PostingStatus, number>;
 export type DemandItem = { skillId: number; name: string; postings: number; required: number; owned: boolean };
 export type MissingItem = { skillId: number; name: string; postings: number; required: number; score: number };
+export type UpcomingInterview = { id: string; company: string; title: string; interviewOn: string };
+export const INTERVIEW_DAYS = 7;
 export type UrgentPosting = { id: string; company: string; title: string; deadline: string };
 
 export type DashboardData = {
@@ -19,6 +21,8 @@ export type DashboardData = {
   demandTop: DemandItem[];
   missingTop: MissingItem[];
   urgent: UrgentPosting[];
+  /** 앞으로 7일 안의 면접 일정(불합격·최종 합격 제외) */
+  interviews: UpcomingInterview[];
 };
 
 export const DEMAND_LIMIT = 10;
@@ -39,7 +43,7 @@ export async function getDashboardData(userId: string, today: string): Promise<D
   const postingsCount = sql<number>`count(*)::int`;
   const requiredCount = sql<number>`(count(*) filter (where ${postingSkills.kind} = 'REQUIRED'))::int`;
 
-  const [statusRows, demandRows, missingRows, urgent, perPosting, owned] = await Promise.all([
+  const [statusRows, demandRows, missingRows, urgent, interviews, perPosting, owned] = await Promise.all([
     // 상태별 개수
     db
       .select({ status: postings.status, n: count() })
@@ -87,6 +91,19 @@ export async function getDashboardData(userId: string, today: string): Promise<D
       )
       .orderBy(asc(postings.deadline), asc(postings.company)),
 
+    // 면접 일정 임박 — 오늘~7일 이내, 진행 중인 공고만
+    db
+      .select({ id: postings.id, company: postings.company, title: postings.title, interviewOn: postings.interviewOn })
+      .from(postings)
+      .where(
+        and(
+          eq(postings.userId, userId),
+          notInArray(postings.status, ["REJECTED", "ACCEPTED"]),
+          sql`${postings.interviewOn} between ${today}::date and ${today}::date + ${sql.raw(String(INTERVIEW_DAYS))}`,
+        ),
+      )
+      .orderBy(asc(postings.interviewOn), asc(postings.company)),
+
     // 평균 매칭률용: 내 공고의 기술 (공고별로 calcMatch)
     db
       .select({
@@ -129,6 +146,7 @@ export async function getDashboardData(userId: string, today: string): Promise<D
     avgMatchPercent,
     demandTop: demandRows.map((r) => ({ ...r, owned: owned.has(r.skillId) })),
     missingTop: missingRows,
+    interviews: interviews.flatMap((i) => (i.interviewOn ? [{ ...i, interviewOn: i.interviewOn }] : [])),
     urgent: urgent.flatMap((u) => (u.deadline ? [{ ...u, deadline: u.deadline }] : [])),
   };
 }

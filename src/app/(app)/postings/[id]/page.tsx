@@ -16,6 +16,7 @@ import { getOwnedLevels } from "@/server/skills/user-skills";
 import { listInterviewQuestions } from "@/server/postings/interview-questions";
 import { DeleteButton } from "./delete-button";
 import { InterviewSection } from "./interview-section";
+import { NotesSection } from "./notes-section";
 
 export default function PostingDetailPage({ params }: PageProps<"/postings/[id]">) {
   return (
@@ -49,6 +50,11 @@ async function PostingDetail({ id }: { id: string }) {
         <div className="flex flex-wrap items-center gap-2">
           <StatusBadge status={posting.status} />
           <DeadlineBadge info={deadlineInfo(posting.deadline, todayKst())} />
+          {posting.interviewOn && (
+            <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-800 dark:bg-amber-950 dark:text-amber-300" data-testid="interview-badge">
+              면접 {posting.interviewOn} · {deadlineInfo(posting.interviewOn, todayKst()).label}
+            </span>
+          )}
         </div>
       </header>
 
@@ -73,6 +79,8 @@ async function PostingDetail({ id }: { id: string }) {
           <p className="whitespace-pre-line text-sm text-neutral-700 dark:text-neutral-300">{posting.summary}</p>
         </section>
       )}
+
+      <NotesSection postingId={posting.id} memo={posting.memo} interviewOn={posting.interviewOn} />
 
       <InterviewSection postingId={posting.id} questions={questions} />
       <AiUsageNote />

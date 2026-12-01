@@ -7,6 +7,7 @@ import { todayKst } from "@/lib/date";
 import { deadlineInfo, POSTING_STATUSES } from "@/lib/postings/format";
 import { requireUser } from "@/lib/session";
 import { listPostings } from "@/server/postings/queries";
+import { BoardColumn } from "./board-column";
 import { BoardCard, type BoardCardData } from "./board-card";
 
 export default function BoardPage() {
@@ -56,17 +57,20 @@ async function Board() {
       {POSTING_STATUSES.map((status) => {
         const column = cards.filter((c) => c.status === status);
         return (
-          <section key={status} aria-label={status} className="flex snap-start flex-col gap-3 rounded-xl bg-neutral-50 p-3 dark:bg-neutral-900">
-            <h2 className="flex items-center justify-between text-sm font-semibold">
-              <StatusBadge status={status} />
-              <span className="text-xs font-normal text-neutral-500">{column.length}</span>
-            </h2>
-            <ul className="flex flex-col gap-2">
-              {column.map((c) => (
-                <BoardCard key={c.id} card={c} />
-              ))}
-            </ul>
-          </section>
+          <BoardColumn
+            key={status}
+            status={status}
+            header={
+              <h2 className="flex items-center justify-between text-sm font-semibold">
+                <StatusBadge status={status} />
+                <span className="text-xs font-normal text-neutral-500">{column.length}</span>
+              </h2>
+            }
+          >
+            {column.map((c) => (
+              <BoardCard key={c.id} card={c} />
+            ))}
+          </BoardColumn>
         );
       })}
     </div>

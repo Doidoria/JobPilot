@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import Link from "next/link";
+import { subButtonClass } from "@/components/postings/styles";
 import { PageHeader } from "@/components/shell/page-header";
 import { DeadlineBadge, SkillChip, StatusBadge } from "@/components/postings/badges";
 import { todayKst } from "@/lib/date";
@@ -14,6 +15,11 @@ export default function PostingsPage() {
     <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-5 px-4 py-6 sm:gap-6 sm:px-6 sm:py-10">
       <PageHeader
         title="내 공고"
+        actions={
+          <Link href="/postings/compare" className={subButtonClass}>
+            공고 비교
+          </Link>
+        }
       />
       <Suspense fallback={<p className="text-sm text-neutral-500">불러오는 중…</p>}>
         <PostingList />

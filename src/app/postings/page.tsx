@@ -14,6 +14,9 @@ export default function PostingsPage() {
       <header className="flex items-center justify-between">
         <h1 className="text-2xl font-bold">내 공고</h1>
         <div className="flex items-center gap-3 text-sm">
+          <Link href="/board" className="text-neutral-600 underline dark:text-neutral-400">
+            지원 현황
+          </Link>
           <Link href="/dashboard" className="text-neutral-600 underline dark:text-neutral-400">
             대시보드
           </Link>

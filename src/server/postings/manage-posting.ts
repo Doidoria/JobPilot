@@ -2,6 +2,7 @@ import "server-only";
 import { and, eq } from "drizzle-orm";
 import { db } from "@/db";
 import { postingSkills, postings } from "@/db/schema";
+import type { PostingStatus } from "@/db/schema";
 import type { PostingDraft } from "@/lib/postings/schema";
 import { insertPostingSkills } from "./create-posting";
 import { UUID_RE } from "./queries";
@@ -50,4 +51,16 @@ export async function deletePosting(userId: string, postingId: string): Promise<
     .where(and(eq(postings.id, postingId), eq(postings.userId, userId)))
     .returning({ id: postings.id });
   return deleted.length > 0 ? { ok: true } : { ok: false, reason: "NOT_FOUND" };
+}
+
+/** 지원 상태 변경. 소유 확인은 UPDATE 조건에 포함. */
+export async function setPostingStatus(userId: string, postingId: string, status: PostingStatus): Promise<ManageResult> {
+  if (!UUID_RE.test(postingId)) return { ok: false, reason: "NOT_FOUND" };
+
+  const updated = await db
+    .update(postings)
+    .set({ status })
+    .where(and(eq(postings.id, postingId), eq(postings.userId, userId)))
+    .returning({ id: postings.id });
+  return updated.length > 0 ? { ok: true } : { ok: false, reason: "NOT_FOUND" };
 }

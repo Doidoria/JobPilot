@@ -2,7 +2,10 @@
 
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
+import { isSkillCategory } from "@/lib/skills/category";
 import { requireUser } from "@/lib/session";
+import { checkRateLimit, rateLimitMessage } from "@/server/rate-limit";
+import { categorizeEtcSkill } from "@/server/skills/categorize";
 import { removeUserSkill, setUserSkillLevel, upsertUserSkill, USER_SKILLS_MAX } from "@/server/skills/user-skills";
 
 const levelSchema = z.coerce.number().int().min(1).max(3);
@@ -48,4 +51,19 @@ export async function removeUserSkillAction(skillId: number): Promise<SkillActio
   const user = await requireUser();
   if (!Number.isInteger(skillId)) return { ok: false, message: "올바르지 않은 값이에요." };
   return (await removeUserSkill(user.id, skillId)) ? { ok: true } : { ok: false, message: "기술을 찾을 수 없어요." };
+}
+
+export async function categorizeSkillAction(skillId: number, category: string): Promise<SkillActionResult> {
+  const user = await requireUser();
+  const rate = await checkRateLimit(user.id, "write");
+  if (!rate.ok) return { ok: false, message: rateLimitMessage(rate.retryAfterSec) };
+  if (!Number.isInteger(skillId) || !isSkillCategory(category) || category === "ETC") {
+    return { ok: false, message: "올바르지 않은 분류예요." };
+  }
+
+  const result = await categorizeEtcSkill(user.id, skillId, category);
+  if (!result.ok) return { ok: false, message: "이 기술은 분류를 바꿀 수 없어요." };
+  revalidatePath("/skills");
+  revalidatePath("/skills/cleanup");
+  return { ok: true };
 }

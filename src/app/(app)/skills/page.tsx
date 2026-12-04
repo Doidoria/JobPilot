@@ -1,4 +1,6 @@
 import { Suspense } from "react";
+import Link from "next/link";
+import { subButtonClass } from "@/components/postings/styles";
 import { PageHeader } from "@/components/shell/page-header";
 import { requireUser } from "@/lib/session";
 import { listSkillNames, listUserSkills, USER_SKILLS_MAX } from "@/server/skills/user-skills";
@@ -7,10 +9,20 @@ import { AddSkillForm, SkillRow } from "./skill-forms";
 export default function SkillsPage() {
   return (
     <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-5 px-4 py-6 sm:gap-6 sm:px-6 sm:py-10">
-      <PageHeader title="내 기술" />
+      <PageHeader
+        title="내 기술"
+        actions={
+          <Link href="/skills/priority" className={subButtonClass}>
+            학습 우선순위
+          </Link>
+        }
+      />
       <p className="text-sm text-neutral-600 dark:text-neutral-400">
         가진 기술과 숙련도를 등록하면 공고마다 매칭률과 부족한 기술을 계산해요. 별칭도 인식해요(리액트 → React).
       </p>
+      <Link href="/skills/cleanup" className="w-fit text-sm text-indigo-600 underline dark:text-indigo-400">
+        자동 추가된 &apos;기타&apos; 기술 정리 →
+      </Link>
       <Suspense fallback={<p className="text-sm text-neutral-500">불러오는 중…</p>}>
         <SkillsContent />
       </Suspense>

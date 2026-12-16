@@ -2,7 +2,7 @@
 
 import { useActionState, useState } from "react";
 import { deletePostingAction, type DeleteState } from "@/app/actions/posting-manage";
-import { subButtonClass } from "@/components/postings/styles";
+import { dangerButtonClass, subButtonClass } from "@/components/postings/styles";
 
 /** 실수 방지를 위해 2단계 확인: [삭제] → [정말 삭제 / 취소] */
 export function DeleteButton({ postingId }: { postingId: string }) {
@@ -11,7 +11,7 @@ export function DeleteButton({ postingId }: { postingId: string }) {
 
   if (!confirming) {
     return (
-      <button type="button" onClick={() => setConfirming(true)} className={`${subButtonClass} text-red-600`}>
+      <button type="button" onClick={() => setConfirming(true)} className={dangerButtonClass}>
         삭제
       </button>
     );
@@ -24,7 +24,7 @@ export function DeleteButton({ postingId }: { postingId: string }) {
       <button
         type="submit"
         disabled={pending}
-        className="rounded-lg bg-red-600 px-4 py-2 text-sm font-medium text-white hover:bg-red-700 disabled:opacity-50"
+        className="inline-flex min-h-11 items-center rounded-lg bg-red-600 px-4 py-2 text-sm font-medium text-white hover:bg-red-700 disabled:opacity-50 sm:min-h-10"
       >
         {pending ? "삭제 중…" : "정말 삭제"}
       </button>

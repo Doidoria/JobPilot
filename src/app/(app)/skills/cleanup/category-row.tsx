@@ -11,7 +11,7 @@ export function CategoryRow({ skillId, name }: { skillId: number; name: string }
   const [error, setError] = useState<string | null>(null);
 
   return (
-    <li className="flex flex-wrap items-center gap-3 rounded-lg border border-neutral-200 px-3 py-2 text-sm dark:border-neutral-800">
+    <li className="flex flex-wrap items-center gap-3 rounded-xl border border-neutral-200 bg-white px-4 py-2.5 text-sm shadow-sm dark:border-neutral-800 dark:bg-neutral-900">
       <span className="font-medium">{name}</span>
       <select
         aria-label={`${name} 분류`}
@@ -27,7 +27,7 @@ export function CategoryRow({ skillId, name }: { skillId: number; name: string }
             else setError(result.message);
           });
         }}
-        className="ml-auto min-h-10 rounded-md border border-neutral-300 bg-transparent px-2 text-base disabled:opacity-50 sm:text-sm dark:border-neutral-700"
+        className="ml-auto min-h-11 rounded-md border border-neutral-300 bg-white px-2 text-base disabled:opacity-50 sm:min-h-10 sm:text-sm dark:border-neutral-700 dark:bg-neutral-950"
       >
         <option value="">분류 선택…</option>
         {ASSIGNABLE_CATEGORIES.map((c) => (

@@ -5,6 +5,8 @@ import { ASSUMED_LEVEL } from "@/lib/learning";
 import { LEVEL_LABELS } from "@/lib/matching";
 import { requireUser } from "@/lib/session";
 import { getLearningPriority } from "@/server/learning/queries";
+import { EmptyState } from "@/components/empty-state";
+import { buttonClass } from "@/components/postings/styles";
 
 export default function LearningPriorityPage() {
   return (
@@ -27,12 +29,11 @@ async function PriorityList() {
 
   if (data.baseAvg === null) {
     return (
-      <p className="text-sm text-neutral-500">
-        기술 정보가 있는 공고가 아직 없어요.{" "}
-        <Link href="/postings/new" className="underline">
+      <EmptyState title="기술 정보가 있는 공고가 아직 없어요." description="공고가 쌓일수록 어떤 기술을 먼저 배우면 좋을지 더 정확해져요.">
+        <Link href="/postings/new" className={buttonClass}>
           공고를 등록해 보세요.
         </Link>
-      </p>
+      </EmptyState>
     );
   }
   if (data.items.length === 0) {
@@ -47,15 +48,22 @@ async function PriorityList() {
       </p>
       <ol className="flex flex-col gap-3" data-testid="learning-list">
         {data.items.map((i, idx) => (
-          <li key={i.skillId} className="flex flex-col gap-1.5 rounded-xl border border-neutral-200 bg-white p-4 shadow-sm dark:border-neutral-800 dark:bg-neutral-900/40">
+          <li key={i.skillId} className="flex flex-col gap-2 rounded-xl border border-neutral-200 bg-white p-4 shadow-sm dark:border-neutral-800 dark:bg-neutral-900">
             <div className="flex items-center justify-between gap-2">
-              <span className="font-medium">
-                {idx + 1}. {i.name}
+              <span className="flex items-center gap-2.5 font-medium">
+                <span
+                  className={`inline-flex size-6 shrink-0 items-center justify-center rounded-full text-xs font-semibold ${
+                    idx < 3 ? "bg-indigo-600 text-white" : "bg-neutral-100 text-neutral-600 dark:bg-neutral-800 dark:text-neutral-300"
+                  }`}
+                >
+                  {idx + 1}
+                </span>
+                {i.name}
               </span>
-              <span className="text-sm font-semibold text-emerald-700 dark:text-emerald-400">+{i.gain}%p</span>
+              <span className="text-sm font-semibold tabular-nums text-emerald-700 dark:text-emerald-400">+{i.gain}%p</span>
             </div>
-            <div className="h-2 overflow-hidden rounded bg-neutral-100 dark:bg-neutral-800">
-              <div className="h-full bg-emerald-500" style={{ width: `${(i.gain / max) * 100}%` }} />
+            <div className="h-2 overflow-hidden rounded-full bg-neutral-100 dark:bg-neutral-800">
+              <div className="h-full rounded-full bg-emerald-500" style={{ width: `${(i.gain / max) * 100}%` }} />
             </div>
             <p className="text-xs text-neutral-500">
               공고 {i.postings}개 요구 · 필수 {i.required}개

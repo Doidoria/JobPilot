@@ -1,7 +1,8 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { PageHeader } from "@/components/shell/page-header";
-import { subButtonClass } from "@/components/postings/styles";
+import { EmptyState } from "@/components/empty-state";
+import { buttonClass, subButtonClass } from "@/components/postings/styles";
 import { StatusBadge } from "@/components/postings/badges";
 import { todayKst } from "@/lib/date";
 import { deadlineInfo, POSTING_STATUSES } from "@/lib/postings/format";
@@ -35,12 +36,11 @@ async function Board() {
 
   if (items.length === 0) {
     return (
-      <p className="text-sm text-neutral-500">
-        아직 등록한 공고가 없어요.{" "}
-        <Link href="/postings/new" className="underline">
+      <EmptyState title="아직 등록한 공고가 없어요." description="공고를 등록하면 관심 → 지원 → 서류 → 면접 → 결과 단계별로 카드가 놓여요. 카드를 끌어서 단계를 옮길 수 있어요.">
+        <Link href="/postings/new" className={buttonClass}>
           공고 등록하기
         </Link>
-      </p>
+      </EmptyState>
     );
   }
 
@@ -53,7 +53,7 @@ async function Board() {
   }));
 
   return (
-    <div className="-mx-4 grid snap-x snap-mandatory auto-cols-[85%] grid-flow-col gap-3 overflow-x-auto px-4 pb-2 sm:mx-0 sm:auto-cols-[16rem] sm:gap-4 sm:px-0">
+    <div className="-mx-4 grid snap-x snap-mandatory auto-cols-[85%] grid-flow-col gap-3 overflow-x-auto px-4 pb-2 sm:mx-0 sm:auto-cols-[16rem] sm:gap-4 sm:px-0 xl:grid-flow-row xl:grid-cols-6 xl:gap-3 xl:overflow-visible">
       {POSTING_STATUSES.map((status) => {
         const column = cards.filter((c) => c.status === status);
         return (

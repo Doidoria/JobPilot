@@ -151,7 +151,7 @@ export function PostingCreateForm() {
   return (
     <div className="flex flex-col gap-8" onPaste={onPaste}>
       <form onSubmit={onSubmit} className="flex flex-col gap-3">
-        <div role="tablist" className="flex gap-1 rounded-lg bg-neutral-100 p-1 text-sm dark:bg-neutral-900">
+        <div role="tablist" className="flex gap-1 rounded-lg bg-neutral-200/60 p-1 text-sm dark:bg-neutral-900">
           {(["text", "image"] as const).map((m) => (
             <button
               key={m}
@@ -175,7 +175,7 @@ export function PostingCreateForm() {
               value={rawText}
               onChange={(e) => setRawText(e.target.value)}
               placeholder="채용 사이트의 공고 내용을 그대로 붙여넣으세요. (회사명, 자격요건, 우대사항 포함)"
-              className={`${inputClass} font-mono`}
+              className={`${inputClass} leading-relaxed`}
             />
             <p className="text-xs text-neutral-500">
               {rawText.length.toLocaleString()} / {RAW_TEXT_MAX.toLocaleString()}자 · 공고 캡처 이미지는 이 화면에서 Ctrl+V로 바로 붙여넣을 수 있어요.
@@ -296,7 +296,7 @@ function ConfirmForm({
   const errors: FieldErrors = saveState.status === "error" ? saveState.errors : {};
 
   return (
-    <form action={saveAction} className="flex flex-col gap-4 rounded-xl border border-neutral-200 p-6 dark:border-neutral-800">
+    <form action={saveAction} className="flex flex-col gap-4 rounded-xl border border-neutral-200 bg-white p-4 shadow-sm sm:p-6 dark:border-neutral-800 dark:bg-neutral-900">
       <p className={`text-sm ${tone === "warn" ? "text-amber-700 dark:text-amber-400" : "text-neutral-600 dark:text-neutral-400"}`}>
         {notice}
       </p>
@@ -313,7 +313,7 @@ function ConfirmForm({
             maxLength={RAW_TEXT_MAX}
             defaultValue={source.rawText}
             placeholder="이미지 속 공고 내용을 입력해 주세요. (Win+Shift+S → 텍스트 작업으로 복사할 수 있어요)"
-            className={`${inputClass} font-mono`}
+            className={`${inputClass} leading-relaxed`}
             required
           />
         </Field>

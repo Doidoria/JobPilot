@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import Link from "next/link";
-import { subButtonClass } from "@/components/postings/styles";
+import { EmptyState } from "@/components/empty-state";
+import { buttonClass, subButtonClass } from "@/components/postings/styles";
 import { PageHeader } from "@/components/shell/page-header";
 import { DeadlineBadge, SkillChip, StatusBadge } from "@/components/postings/badges";
 import { todayKst } from "@/lib/date";
@@ -35,12 +36,11 @@ async function PostingList() {
 
   if (items.length === 0) {
     return (
-      <section className="rounded-xl border border-dashed border-neutral-300 p-10 text-center text-sm text-neutral-500 dark:border-neutral-700">
-        아직 등록한 공고가 없어요.{" "}
-        <Link href="/postings/new" className="underline">
-          첫 공고를 등록해 보세요.
+      <EmptyState title="아직 등록한 공고가 없어요." description="채용 사이트의 공고 내용을 붙여넣거나 캡처 이미지를 올리면 AI가 정리해 줘요.">
+        <Link href="/postings/new" className={buttonClass}>
+          첫 공고 등록하기
         </Link>
-      </section>
+      </EmptyState>
     );
   }
 
@@ -49,12 +49,12 @@ async function PostingList() {
       <p className="text-xs text-neutral-500">
         {items.length}개{items.length === POSTING_LIST_LIMIT ? ` (최근 ${POSTING_LIST_LIMIT}개까지 표시)` : ""}
       </p>
-      <ul className="divide-y divide-neutral-200 rounded-xl border border-neutral-200 dark:divide-neutral-800 dark:border-neutral-800">
+      <ul className="divide-y divide-neutral-200 overflow-hidden rounded-xl border border-neutral-200 bg-white shadow-sm dark:divide-neutral-800 dark:border-neutral-800 dark:bg-neutral-900">
         {items.map((p) => {
           const extra = p.requiredSkills.length - SKILLS_PREVIEW;
           return (
             <li key={p.id}>
-              <Link href={`/postings/${p.id}`} className="flex flex-col gap-2 p-4 hover:bg-neutral-50 active:bg-neutral-100 dark:hover:bg-neutral-900">
+              <Link href={`/postings/${p.id}`} className="flex flex-col gap-2 p-4 transition-colors hover:bg-neutral-50 active:bg-neutral-100 dark:hover:bg-neutral-800/60">
                 <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between sm:gap-3">
                   <div className="min-w-0">
                     <p className="truncate text-xs text-neutral-500">{p.company}</p>

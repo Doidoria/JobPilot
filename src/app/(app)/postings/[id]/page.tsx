@@ -5,7 +5,7 @@ import { AiUsageNote } from "@/components/ai-usage-note";
 import { BackLink } from "@/components/shell/page-header";
 import { DeadlineBadge, SkillChip, StatusBadge } from "@/components/postings/badges";
 import { MatchSection } from "@/components/postings/match-section";
-import { subButtonClass } from "@/components/postings/styles";
+import { cardClass, cardTitleClass, subButtonClass } from "@/components/postings/styles";
 import { todayKst } from "@/lib/date";
 import { careerLabel, deadlineInfo, interviewLabel } from "@/lib/postings/format";
 import { EMPLOYMENT_TYPE_LABELS } from "@/lib/postings/schema";
@@ -47,48 +47,56 @@ async function PostingDetail({ id }: { id: string }) {
 
   return (
     <article className="flex flex-col gap-6">
-      <header className="flex flex-col gap-2">
-        <p className="text-sm text-neutral-500">{posting.company}</p>
-        <h1 className="break-words text-xl font-bold sm:text-2xl">{posting.title}</h1>
-        <div className="flex flex-wrap items-center gap-2">
-          <StatusBadge status={posting.status} />
-          <DeadlineBadge info={deadlineInfo(posting.deadline, todayKst())} />
-          {posting.interviewOn && (
-            <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-800 dark:bg-amber-950 dark:text-amber-300" data-testid="interview-badge">
-              면접 {posting.interviewOn} · {interviewLabel(posting.interviewOn, todayKst())}
-            </span>
-          )}
+      <header className="flex flex-wrap items-start justify-between gap-3">
+        <div className="flex min-w-0 flex-col gap-2">
+          <p className="text-sm text-neutral-500">{posting.company}</p>
+          <h1 className="break-words text-xl font-bold sm:text-2xl">{posting.title}</h1>
+          <div className="flex flex-wrap items-center gap-2">
+            <StatusBadge status={posting.status} />
+            <DeadlineBadge info={deadlineInfo(posting.deadline, todayKst())} />
+            {posting.interviewOn && (
+              <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-800 dark:bg-amber-950 dark:text-amber-300" data-testid="interview-badge">
+                면접 {posting.interviewOn} · {interviewLabel(posting.interviewOn, todayKst())}
+              </span>
+            )}
+          </div>
         </div>
+        <Link href={`/postings/${posting.id}/edit`} className={subButtonClass}>
+          수정
+        </Link>
       </header>
 
-      <dl className="grid grid-cols-2 gap-4 rounded-xl border border-neutral-200 bg-white p-4 text-sm shadow-sm sm:grid-cols-4 dark:border-neutral-800 dark:bg-neutral-900/40">
+      <dl className={`grid grid-cols-2 gap-4 text-sm sm:grid-cols-4 ${cardClass}`}>
         <Info label="고용형태" value={posting.employmentType ? EMPLOYMENT_TYPE_LABELS[posting.employmentType] : "미기재"} />
         <Info label="경력" value={careerLabel(posting.careerMin, posting.careerMax)} />
         <Info label="마감일" value={posting.deadline ?? "상시"} />
         <Info
           label="등록일"
-          value={new Intl.DateTimeFormat("ko-KR", { timeZone: "Asia/Seoul", dateStyle: "medium" }).format(posting.createdAt)}
+          value={todayKst(posting.createdAt)}
         />
       </dl>
 
       <MatchSection match={match} hasOwnedSkills={owned.size > 0} />
 
-      <SkillSection title="필수 기술" items={required} empty="명시된 필수 기술이 없어요." />
-      <SkillSection title="우대 기술" items={preferred} empty="명시된 우대 기술이 없어요." />
-
-      {posting.summary && (
-        <section className="flex flex-col gap-2">
-          <h2 className="text-sm font-semibold">주요 업무</h2>
-          <p className="whitespace-pre-line text-sm text-neutral-700 dark:text-neutral-300">{posting.summary}</p>
-        </section>
-      )}
+      <div className={`flex flex-col gap-5 ${cardClass}`}>
+        <SkillSection title="필수 기술" items={required} empty="명시된 필수 기술이 없어요." />
+        <SkillSection title="우대 기술" items={preferred} empty="명시된 우대 기술이 없어요." />
+        {posting.summary && (
+          <section className="flex flex-col gap-2">
+            <h2 className={cardTitleClass}>주요 업무</h2>
+            <p className="whitespace-pre-line text-sm leading-relaxed text-neutral-700 dark:text-neutral-300">{posting.summary}</p>
+          </section>
+        )}
+      </div>
 
       <NotesSection postingId={posting.id} memo={posting.memo} interviewOn={posting.interviewOn} />
 
-      <InterviewSection postingId={posting.id} questions={questions} />
-      <AiUsageNote />
+      <div className={`flex flex-col gap-3 ${cardClass}`}>
+        <InterviewSection postingId={posting.id} questions={questions} />
+        <AiUsageNote />
+      </div>
 
-      <details className="rounded-xl border border-neutral-200 p-4 text-sm dark:border-neutral-800">
+      <details className={`text-sm ${cardClass}`}>
         <summary className="cursor-pointer font-semibold">공고 원문</summary>
         <pre className="mt-3 max-h-[480px] overflow-auto whitespace-pre-wrap break-words font-mono text-xs text-neutral-700 dark:text-neutral-300">
           {posting.rawText}
@@ -96,9 +104,6 @@ async function PostingDetail({ id }: { id: string }) {
       </details>
 
       <div className="flex flex-wrap items-center gap-2 border-t border-neutral-200 pt-4 dark:border-neutral-800">
-        <Link href={`/postings/${posting.id}/edit`} className={subButtonClass}>
-          수정
-        </Link>
         <DeleteButton postingId={posting.id} />
       </div>
 
@@ -118,7 +123,7 @@ function Info({ label, value }: { label: string; value: string }) {
 function SkillSection({ title, items, empty }: { title: string; items: PostingSkillItem[]; empty: string }) {
   return (
     <section className="flex flex-col gap-2">
-      <h2 className="text-sm font-semibold">
+      <h2 className={cardTitleClass}>
         {title} <span className="font-normal text-neutral-500">{items.length}</span>
       </h2>
       {items.length === 0 ? (

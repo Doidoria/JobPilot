@@ -1,8 +1,11 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
+  /* 페이지는 옅은 회색, 카드는 흰색 → 카드 경계가 보이게 */
+  --background: #f7f7f8;
   --foreground: #171717;
+  /* 날짜 선택·select 같은 기본 컨트롤도 테마에 맞춰 그린다 */
+  color-scheme: light;
 }
 
 @theme inline {
@@ -16,6 +19,7 @@
   :root {
     --background: #0a0a0a;
     --foreground: #ededed;
+    color-scheme: dark;
   }
 }
 
@@ -23,4 +27,15 @@ body {
   background: var(--background);
   color: var(--foreground);
   font-family: var(--font-geist-sans), "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", system-ui, sans-serif;
+}
+
+/* 키보드 사용자용 포커스 표시 (마우스 클릭 때는 나오지 않음) */
+/* 입력칸(.outline-none + focus:ring)은 자체 링이 있으므로 제외 → 이중 링 방지. radius는 요소 것을 그대로 따른다 */
+a:focus-visible,
+button:focus-visible,
+summary:focus-visible,
+select:not(.outline-none):focus-visible,
+[draggable="true"]:focus-visible {
+  outline: 2px solid var(--color-indigo-500);
+  outline-offset: 2px;
 }

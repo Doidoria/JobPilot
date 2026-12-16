@@ -12,7 +12,7 @@ export function PostingEditForm({ postingId, initial }: { postingId: string; ini
   const errors: FieldErrors = state.status === "error" ? state.errors : {};
 
   return (
-    <form action={action} className="flex flex-col gap-4 rounded-xl border border-neutral-200 p-6 dark:border-neutral-800">
+    <form action={action} className="flex flex-col gap-4 rounded-xl border border-neutral-200 bg-white p-4 shadow-sm sm:p-6 dark:border-neutral-800 dark:bg-neutral-900">
       <input type="hidden" name="postingId" value={postingId} />
       <DraftFields initial={initial} errors={errors} />
       {state.status === "error" && <p className="text-sm text-red-600">{state.message}</p>}

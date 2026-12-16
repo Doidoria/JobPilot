@@ -3,7 +3,7 @@ import { POSTING_STATUS_LABELS, POSTING_STATUS_STYLES, type DeadlineInfo } from 
 
 export function StatusBadge({ status }: { status: PostingStatus }) {
   return (
-    <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${POSTING_STATUS_STYLES[status]}`}>
+    <span className={`inline-flex w-fit shrink-0 items-center rounded-full px-2 py-0.5 text-xs font-medium ${POSTING_STATUS_STYLES[status]}`}>
       {POSTING_STATUS_LABELS[status]}
     </span>
   );
@@ -21,7 +21,7 @@ export function DeadlineBadge({ info }: { info: DeadlineInfo }) {
 export function SkillChip({ name, kind }: { name: string; kind: PostingSkillKind }) {
   const style =
     kind === "REQUIRED"
-      ? "border-neutral-900 bg-neutral-900 text-white dark:border-neutral-100 dark:bg-neutral-100 dark:text-neutral-900"
-      : "border-neutral-300 text-neutral-700 dark:border-neutral-700 dark:text-neutral-300";
+      ? "border-indigo-200 bg-indigo-50 font-medium text-indigo-800 dark:border-indigo-900 dark:bg-indigo-950/60 dark:text-indigo-200"
+      : "border-neutral-200 bg-white text-neutral-600 dark:border-neutral-700 dark:bg-transparent dark:text-neutral-400";
   return <span className={`rounded-md border px-2 py-0.5 text-xs ${style}`}>{name}</span>;
 }

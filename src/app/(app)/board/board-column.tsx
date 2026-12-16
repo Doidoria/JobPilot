@@ -55,7 +55,7 @@ export function BoardColumn({ status, header, children }: { status: PostingStatu
       }}
       onDrop={onDrop}
       className={`flex snap-start flex-col gap-3 rounded-xl p-3 transition-colors ${
-        over ? "bg-indigo-50 ring-2 ring-indigo-400 dark:bg-indigo-950/40" : "bg-neutral-50 dark:bg-neutral-900"
+        over ? "bg-indigo-50 ring-2 ring-indigo-400 dark:bg-indigo-950/40" : "bg-neutral-200/50 dark:bg-neutral-900"
       } ${pending ? "opacity-70" : ""}`}
     >
       {header}

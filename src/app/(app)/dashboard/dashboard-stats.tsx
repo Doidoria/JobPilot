@@ -115,6 +115,9 @@ export async function DashboardStats({ userId }: { userId: string }) {
           <h2 className="text-sm font-semibold">
             부족 기술 Top {data.missingTop.length} <span className="font-normal text-neutral-500">필수 3점·우대 1점으로 집계</span>
           </h2>
+          <Link href="/skills/priority" className="w-fit text-xs text-indigo-600 underline dark:text-indigo-400">
+            배우면 매칭률이 얼마나 오를까? →
+          </Link>
           {data.missingTop.length === 0 ? (
             <p className="text-sm text-neutral-500">부족한 기술이 없어요. 🎉</p>
           ) : (

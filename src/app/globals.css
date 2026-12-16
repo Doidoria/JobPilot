@@ -30,12 +30,12 @@ body {
 }
 
 /* 키보드 사용자용 포커스 표시 (마우스 클릭 때는 나오지 않음) */
+/* 입력칸(.outline-none + focus:ring)은 자체 링이 있으므로 제외 → 이중 링 방지. radius는 요소 것을 그대로 따른다 */
 a:focus-visible,
 button:focus-visible,
 summary:focus-visible,
-select:focus-visible,
+select:not(.outline-none):focus-visible,
 [draggable="true"]:focus-visible {
   outline: 2px solid var(--color-indigo-500);
   outline-offset: 2px;
-  border-radius: 0.5rem;
 }

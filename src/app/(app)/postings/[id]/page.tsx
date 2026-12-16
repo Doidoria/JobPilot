@@ -18,6 +18,9 @@ import { DeleteButton } from "./delete-button";
 import { InterviewSection } from "./interview-section";
 import { NotesSection } from "./notes-section";
 
+// AI 호출(이미지 분석은 출력이 길다)이 Vercel 기본 함수 시간보다 오래 걸릴 수 있어 늘린다. OpenAI 타임아웃은 45초
+export const maxDuration = 60;
+
 export default function PostingDetailPage({ params }: PageProps<"/postings/[id]">) {
   return (
     <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-5 px-4 py-6 sm:gap-6 sm:px-6 sm:py-10">

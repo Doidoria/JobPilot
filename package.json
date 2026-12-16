@@ -12,9 +12,11 @@
     "db:down": "docker compose down",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
+    "db:migrate:neon": "drizzle-kit migrate --config drizzle.neon.config.ts",
     "db:studio": "drizzle-kit studio",
     "db:check": "node --env-file-if-exists=.env.local scripts/db-check.mjs",
     "db:seed": "tsx --env-file-if-exists=.env.local scripts/seed-skills.ts",
+    "db:seed:neon": "tsx --env-file=.env.neon scripts/seed-skills.ts",
     "test": "vitest run",
     "test:watch": "vitest"
   },

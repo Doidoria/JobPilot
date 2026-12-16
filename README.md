@@ -2,65 +2,127 @@
 
 채용공고를 붙여넣으면 AI가 구조화해 저장하고, 공고가 쌓일수록 **무엇을 공부해야 하는지 숫자로 보여주는** 개인용 취업 트래커.
 
-## 스택
+**배포:** https://jobpilot-app-two.vercel.app (Google 로그인)
 
-- Next.js (App Router) + TypeScript + Tailwind CSS
-- PostgreSQL (로컬: Docker, 배포: Neon) + Drizzle ORM / drizzle-kit
-- Auth.js v5 (Google 로그인, DB 세션 + Drizzle 어댑터)
-- OpenAI (서버 전용) — 진행 예정
+<!-- 스크린샷: 대시보드 / 공고 상세(매칭률) / 학습 우선순위 / 칸반 -->
+
+## 왜 만들었나
+
+공고 하나를 분석하는 건 ChatGPT로도 됩니다. 하지만 **공고 수십 개에서 어떤 기술이 자주 요구되는지, 내 기술로 평균 몇 % 맞는지, 무엇을 배우면 매칭률이 가장 많이 오르는지**는 데이터가 쌓이는 앱이어야 알 수 있습니다. 실제 취업 준비에 직접 쓰려고 만들었습니다.
+
+## 주요 기능
+
+| 기능 | 설명 |
+| --- | --- |
+| 공고 등록 | 텍스트 붙여넣기 또는 캡처 이미지(최대 6장) → AI가 회사·직무·경력·마감일·필수/우대 기술을 추출 → 확인 폼에서 수정 후 저장. AI 실패·한도 초과 시 직접 입력 |
+| 매칭률 | 내 보유 기술(레벨 3단계)과 공고 기술을 비교해 점수화(필수 3점·우대 1점, 레벨별 인정 비율). 맞는/부족 기술 표시 |
+| 대시보드 | 상태별 개수, 기술 요구 빈도 Top 10, 부족 기술 Top 5, 평균 매칭률, 마감 임박, 다가오는 면접 |
+| 학습 우선순위 | 없는 기술을 중급으로 익히면 평균 매칭률이 몇 %p 오르는지 계산해 순위 표시 |
+| 지원 현황 칸반 | 6단계 상태 보드, 드래그 앤 드롭(터치·키보드는 선택 메뉴) |
+| 공고 비교 | 2~3개 공고의 조건·매칭률·기술을 표로 비교 |
+| 메모·면접 일정 | 공고별 메모, 면접 D-day |
+| 예상 면접 질문 | 공고 내용 기반 AI 질문 5개 생성·저장 |
+| 기술 정리 | 자동 추가된 "기타" 기술에 분류 지정, 별칭 인식(React.js·리액트 → React) |
+
+## 기술 스택
+
+| 영역 | 사용 | 선택 이유 |
+| --- | --- | --- |
+| 프레임워크 | Next.js 16 (App Router, Server Actions), TypeScript, Tailwind CSS 4 | 서버 컴포넌트에서 DB 직접 조회, 별도 API 서버 없이 배포 |
+| DB | PostgreSQL (Neon) + Drizzle ORM | 핵심이 집계(GROUP BY)와 공고↔기술 다대다 관계 → 관계형이 적합. Drizzle은 SQL에 가까워 쿼리를 설명하기 쉬움 |
+| 인증 | Auth.js v5, Google 로그인, DB 세션 | 세션 만료·폐기를 DB에서 관리 |
+| AI | OpenAI Responses API + Structured Outputs + zod 재검증 | 출력 형식을 스키마로 강제하고 서버에서 한 번 더 검증 |
+| 테스트 | Vitest(단위 70개), Playwright + Chrome E2E(가짜 OpenAI 서버) | |
+| 배포 | Vercel + Neon | 서버 관리 없이 운영 |
+
+## 설계 포인트
+
+**AI는 변환만, 계산은 코드로**
+AI는 비정형 공고 → 정형 데이터 변환과 면접 질문 생성에만 씁니다. 매칭률·집계·학습 우선순위는 순수 함수와 SQL로 계산해 결과가 항상 같고, 비용이 들지 않고, 테스트할 수 있습니다. 점수 로직은 `calcMatch` 한 곳에만 있어 상세와 대시보드의 숫자가 일치합니다.
+
+**AI 결과를 믿지 않는 흐름**
+Structured Outputs → zod 재검증 → 형식 오류면 1회 재시도 → 그래도 실패하면 빈 폼(직접 입력). 사용자가 확인 폼에서 수정한 값을 서버가 다시 검증하고, 기술명을 정규화한 뒤 트랜잭션으로 저장합니다. 같은 원문은 해시로 걸러 AI를 다시 호출하지 않습니다.
+
+**권한과 경쟁 상태**
+- 모든 조회·수정·삭제는 `WHERE id AND user_id` 한 문장으로 소유를 확인합니다. 확인과 실행 사이의 틈이 없고, 남의 공고는 없는 공고와 같은 404로 응답합니다.
+- 일일 AI 한도·요청 속도 제한은 `INSERT ... ON CONFLICT DO UPDATE ... WHERE count < 한도` 한 문장으로 원자적으로 처리합니다. 서버리스는 인스턴스마다 메모리가 따로라 DB 기반으로 구현했습니다.
+- 공고 개수 한도(300개)는 사용자 행을 `FOR UPDATE`로 잠가 동시 저장에도 지켜집니다.
+
+**비용·보안**
+- OpenAI 키와 DB 접속 정보는 서버 환경변수에만 있고, `server-only`로 클라이언트 번들 유입을 빌드 단계에서 막습니다.
+- 공고 원문은 구분자로 감싼 데이터로만 전달하고 출력은 스키마로 강제합니다(프롬프트 주입 방어).
+- SDK 자동 재시도를 끄고, OpenAI 오류를 한도·인증·장애로 나눠 안내합니다.
+- 보안 응답 헤더(HSTS, X-Frame-Options, nosniff, 부분 CSP 등)를 적용했습니다.
+
+**플랫폼 제약 대응**
+- Vercel 요청 본문 한도(4.5MB) → 이미지를 브라우저에서 축소·압축·분할한 뒤 업로드합니다.
+- 서버리스 DB 연결 → 인스턴스당 연결 1개 + Neon 풀러를 쓰고, 마이그레이션은 직접 연결로 실행합니다. 함수 리전을 DB와 같은 싱가포르로 맞췄습니다.
+
+## 데이터 모델
+
+```
+users ─┬─< postings ─┬─< posting_skills >─ skills ─< skill_aliases
+       │             └─< interview_questions
+       ├─< user_skills >─ skills
+       ├─< ai_usage          (일일 AI 사용량)
+       └─< rate_limits       (요청 속도 제한)
+```
+
+- `skills`는 모든 사용자가 공유하는 기술 사전(시드 87개, 별칭 172개)입니다.
+- `postings`는 `UNIQUE(user_id, raw_hash)`로 같은 공고의 중복 등록을 막습니다.
 
 ## 로컬 실행
 
+필요한 것: Node.js, Docker, Google OAuth 클라이언트, OpenAI API 키
+
 ```bash
 npm install
-cp .env.example .env.local   # DATABASE_URL 확인
-npm run db:up                # Docker Postgres 16 실행
-npm run db:check             # DB 접속 확인
+cp .env.example .env.local   # 값 채우기
+npm run db:up                # Docker Postgres 16
 npm run db:migrate           # 테이블 생성
-npm run db:seed              # 기술 사전 시드 (여러 번 실행해도 안전)
-npm run dev
+npm run db:seed              # 기술 사전 (여러 번 실행해도 안전)
+npm run dev                  # http://localhost:3000
 ```
 
-## Google 로그인 설정
+Google OAuth 클라이언트(웹 애플리케이션)에는 다음을 등록합니다.
+- 승인된 JavaScript 원본: `http://localhost:3000`
+- 승인된 리디렉션 URI: `http://localhost:3000/api/auth/callback/google`
 
-1. Google Cloud Console → Google Auth Platform에서 **웹 애플리케이션** 클라이언트 생성
-   - 승인된 JavaScript 원본: `http://localhost:3000`
-   - 승인된 리디렉션 URI: `http://localhost:3000/api/auth/callback/google`
-2. 대상(Audience) → 테스트 사용자에 로그인할 Google 계정 추가
-3. `.env.local`에 `AUTH_SECRET`, `AUTH_GOOGLE_ID`, `AUTH_GOOGLE_SECRET` 입력
+## 배포 (Vercel + Neon)
+
+1. Neon 프로젝트를 만들고 접속 문자열을 `.env.neon`에 저장합니다(`DATABASE_URL` = 풀러 주소, `DATABASE_URL_UNPOOLED` = 직접 주소).
+2. `npm run db:migrate:neon` → `npm run db:seed:neon`
+3. Vercel에 환경변수 `DATABASE_URL`(풀러), `AUTH_SECRET`, `AUTH_GOOGLE_ID`, `AUTH_GOOGLE_SECRET`, `OPENAI_API_KEY`를 등록하고 배포합니다. 함수 리전은 Neon과 같은 리전으로 맞춥니다.
+4. Google OAuth 클라이언트에 배포 도메인의 원본과 `/api/auth/callback/google` 리디렉션 URI를 추가합니다.
 
 ## 스크립트
 
 | 명령 | 설명 |
 | --- | --- |
 | `npm run dev` / `build` / `start` | Next.js |
-| `npm run lint` / `typecheck` | ESLint / tsc |
-| `npm run db:up` / `db:down` | 로컬 Postgres 컨테이너 시작/종료 |
-| `npm run db:check` | DB 접속 확인 |
-| `npm run db:generate` | 스키마 변경 → SQL 마이그레이션 생성 (`drizzle/`) |
-| `npm run db:migrate` | 마이그레이션 적용 |
-| `npm run db:seed` | 기술 사전·별칭 시드 (upsert) |
+| `npm run lint` / `typecheck` / `test` | ESLint / tsc / Vitest |
+| `npm run db:up` / `db:down` | 로컬 Postgres 컨테이너 |
+| `npm run db:generate` | 스키마 변경 → 마이그레이션 SQL 생성 |
+| `npm run db:migrate` / `db:seed` | 로컬 DB 마이그레이션 / 기술 사전 시드 |
+| `npm run db:migrate:neon` / `db:seed:neon` | 배포 DB(`.env.neon`) 마이그레이션 / 시드 |
 | `npm run db:studio` | Drizzle Studio |
 
-## 구조
+## 폴더 구조
 
 ```
 src/
-  auth.ts       # Auth.js 설정 (server-only)
-  app/          # 라우트 (App Router)
-    actions/    # Server Actions
-  db/
-    index.ts    # Drizzle 클라이언트 (server-only)
-    schema.ts   # 테이블 정의
-    seed/       # 기술 사전 시드 데이터
-  lib/
-    env.ts      # 서버 환경변수 검증 (zod, server-only)
-    session.ts  # getCurrentUser / requireUser (Data Access Layer)
-    skills/     # 기술명 정규화
-drizzle/        # 생성된 마이그레이션
+  app/
+    (app)/        # 로그인 후 화면 (대시보드·공고·칸반·내 기술), 공통 레이아웃
+    actions/      # Server Actions (세션·소유 확인, 속도 제한)
+  server/         # DB 조회·저장, AI 호출 (server-only)
+    ai/           # 공고 분석·면접 질문, 오류 분류, 사용량 한도
+  lib/            # 순수 함수 (매칭률·학습 우선순위·비교·날짜) + 단위 테스트
+  components/     # 공통 UI
+  db/             # Drizzle 스키마·클라이언트·시드
+drizzle/          # 마이그레이션 SQL
 ```
 
-## 보안 원칙
+## 범위 밖으로 둔 것
 
-- DB 접속 정보·API 키는 서버 환경변수만 사용 (`NEXT_PUBLIC_` 금지). `server-only`로 클라이언트 번들 유입을 빌드 단계에서 차단.
-- 모든 API·Server Action에서 세션 확인 + `user_id` 소유 검증.
+- 채용 사이트 URL 자동 수집: 약관·차단·유지보수 비용 때문에 사용자 입력(텍스트·이미지)을 선택
+- 알림(이메일·푸시), 자기소개서 생성, 사용자별 기술 분류

@@ -208,9 +208,15 @@ export const postingSkills = pgTable(
       .notNull()
       .references(() => skills.id, { onDelete: "restrict" }),
     kind: postingSkillKind("kind").notNull(),
+    // 기술 묶음("이 중 group_min개"). 같은 group_no끼리 한 묶음, 단독 기술은 둘 다 null.
+    // 묶음 안의 kind·group_min 일치와 min ≤ 크기는 저장 시 buildSkillRows가 보장한다(행 단위 CHECK로는 못 막음).
+    groupNo: smallint("group_no"),
+    groupMin: smallint("group_min"),
   },
   (t) => [
     primaryKey({ columns: [t.postingId, t.skillId] }),
+    check("posting_skills_group_pair", sql`(${t.groupNo} is null) = (${t.groupMin} is null)`),
+    check("posting_skills_group_values", sql`${t.groupNo} is null or (${t.groupNo} >= 1 and ${t.groupMin} >= 1)`),
     // 대시보드 "기술 요구 빈도" 집계용 (PK는 posting_id가 선두라 skill_id 단독 조회에 못 씀)
     index("posting_skills_skill_id_idx").on(t.skillId),
   ],

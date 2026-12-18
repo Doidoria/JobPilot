@@ -2,6 +2,7 @@
 
 import type { ReactNode } from "react";
 import { inputClass } from "./styles";
+import { formatSkillGroups } from "@/lib/skills/groups";
 import {
   EMPLOYMENT_TYPE_LABELS,
   EMPLOYMENT_TYPES,
@@ -19,6 +20,7 @@ export const EMPTY_DRAFT: PostingDraft = {
   summary: null,
   requiredSkills: [],
   preferredSkills: [],
+  skillGroups: [],
 };
 
 export function Field({ label, error, children }: { label: string; error?: string; children: ReactNode }) {
@@ -68,6 +70,18 @@ export function DraftFields({ initial, errors }: { initial: PostingDraft; errors
       </Field>
       <Field label="우대 기술 (쉼표로 구분)" error={errors.preferredSkills}>
         <input name="preferredSkills" defaultValue={initial.preferredSkills.join(", ")} className={inputClass} />
+      </Field>
+      <Field label="기술 묶음 — &quot;이 중 N개&quot; (한 줄에 하나, 없으면 비워 두기)" error={errors.skillGroups}>
+        <textarea
+          name="skillGroups"
+          rows={Math.max(2, initial.skillGroups.length + 1)}
+          defaultValue={formatSkillGroups(initial.skillGroups)}
+          placeholder={"필수 1: PHP, Node.js\n우대 2: AWS, Docker, Kubernetes"}
+          className={inputClass}
+        />
+        <span className="text-xs text-neutral-500">
+          공고에 &quot;A 또는 B&quot;, &quot;이 중 2~3개&quot;처럼 적힌 기술이에요. 묶음 안에서 필요한 개수만 갖추면 충족으로 계산해요.
+        </span>
       </Field>
       <Field label="요약" error={errors.summary}>
         <textarea name="summary" rows={3} maxLength={1000} defaultValue={initial.summary ?? ""} className={inputClass} />

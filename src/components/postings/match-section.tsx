@@ -62,7 +62,36 @@ export function MatchSection({ match, hasOwnedSkills }: { match: MatchResult; ha
           </div>
         </div>
       </div>
-      <p className="text-xs text-neutral-500">필수 3점·우대 1점 가중치, 레벨은 초급 50%·중급 75%·고급 100%로 계산해요.</p>
+      {match.groups.length > 0 && (
+        <div className="flex flex-col gap-1.5">
+          <h3 className="text-xs font-semibold text-neutral-600 dark:text-neutral-300">&quot;이 중 N개&quot; 기술 묶음</h3>
+          <ul className="flex flex-col gap-1.5" data-testid="skill-groups">
+            {match.groups.map((g) => (
+              <li
+                key={g.groupNo}
+                data-satisfied={g.satisfied}
+                className={`flex flex-wrap items-center gap-x-2 gap-y-1 rounded-lg border px-3 py-2 text-xs ${
+                  g.satisfied
+                    ? "border-emerald-200 bg-emerald-50/60 dark:border-emerald-900 dark:bg-emerald-950/30"
+                    : g.kind === "REQUIRED"
+                      ? "border-red-200 bg-red-50/60 dark:border-red-900 dark:bg-red-950/30"
+                      : "border-neutral-200 dark:border-neutral-700"
+                }`}
+              >
+                <span className="font-medium">
+                  {g.skills.map((s) => s.name).join(" / ")} 중 {g.min}개
+                </span>
+                <span className="text-neutral-500">
+                  {g.kind === "REQUIRED" ? "필수" : "우대"} · 보유 {g.owned}개 · {g.satisfied ? "충족" : `${g.min - g.owned}개 더 필요`}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+      <p className="text-xs text-neutral-500">
+        필수 3점·우대 1점 가중치, 레벨은 초급 50%·중급 75%·고급 100%로 계산해요. 묶음은 필요한 개수만큼만 점수에 들어가요(보유 기술 중 레벨이 높은 순).
+      </p>
     </section>
   );
 }

@@ -1,7 +1,8 @@
 import "server-only";
 import { and, count, eq, inArray } from "drizzle-orm";
 import { db } from "@/db";
-import { postingSkills, postings, skillAliases, skills, users, type PostingSkillKind } from "@/db/schema";
+import { postingSkills, postings, skillAliases, skills, users } from "@/db/schema";
+import { buildSkillRows } from "@/lib/skills/groups";
 import { POSTINGS_MAX_PER_USER } from "@/lib/limits";
 import type { PostingDraft } from "@/lib/postings/schema";
 import { normalizeSkillKey } from "@/lib/skills/normalize";
@@ -86,30 +87,28 @@ export async function resolveSkillIds(tx: Tx, names: string[]): Promise<Map<stri
 }
 
 /**
- * 공고의 필수·우대 기술을 저장한다 (기술명 정규화 → skill_id). 호출자가 트랜잭션을 연다.
- * 같은 기술이 필수·우대에 모두 있으면 필수 우선 (PK: posting_id + skill_id)
+ * 공고의 기술(단독 필수·우대 + 묶음)을 저장한다 (기술명 정규화 → skill_id). 호출자가 트랜잭션을 연다.
+ * 별칭으로 같은 기술이 된 항목·여러 곳에 나온 기술은 buildSkillRows 규칙으로 한 곳에만 넣는다(PK: posting_id + skill_id).
  */
 export async function insertPostingSkills(
   tx: Tx,
   postingId: string,
-  draft: Pick<PostingDraft, "requiredSkills" | "preferredSkills">,
+  draft: Pick<PostingDraft, "requiredSkills" | "preferredSkills" | "skillGroups">,
 ): Promise<void> {
-  const idByName = await resolveSkillIds(tx, [...draft.requiredSkills, ...draft.preferredSkills]);
+  const idByName = await resolveSkillIds(tx, [
+    ...draft.requiredSkills,
+    ...draft.preferredSkills,
+    ...draft.skillGroups.flatMap((g) => g.skills),
+  ]);
+  const ids = (names: readonly string[]) => names.flatMap((n) => idByName.get(n) ?? []);
 
-  const kindBySkill = new Map<number, PostingSkillKind>();
-  for (const name of draft.requiredSkills) {
-    const id = idByName.get(name);
-    if (id !== undefined) kindBySkill.set(id, "REQUIRED");
-  }
-  for (const name of draft.preferredSkills) {
-    const id = idByName.get(name);
-    if (id !== undefined && !kindBySkill.has(id)) kindBySkill.set(id, "PREFERRED");
-  }
-
-  if (kindBySkill.size > 0) {
-    await tx
-      .insert(postingSkills)
-      .values([...kindBySkill].map(([skillId, kind]) => ({ postingId, skillId, kind })));
+  const rows = buildSkillRows({
+    required: ids(draft.requiredSkills),
+    groups: draft.skillGroups.map((g) => ({ kind: g.kind, min: g.min, ids: ids(g.skills) })),
+    preferred: ids(draft.preferredSkills),
+  });
+  if (rows.length > 0) {
+    await tx.insert(postingSkills).values(rows.map((r) => ({ postingId, ...r })));
   }
 }
 

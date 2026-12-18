@@ -1,9 +1,12 @@
 import "server-only";
+import { z } from "zod";
+import { parseSkillGroups } from "@/lib/skills/groups";
 import {
   EMPLOYMENT_TYPES,
   postingDraftSchema,
   splitSkills,
   type EmploymentType,
+  type PostingDraft,
 } from "@/lib/postings/schema";
 
 /** FormData 문자열 값 (없거나 파일이면 빈 문자열) */
@@ -22,8 +25,19 @@ function optionalEmploymentType(value: string): EmploymentType | null {
   return (EMPLOYMENT_TYPES as readonly string[]).includes(value) ? (value as EmploymentType) : null;
 }
 
+type DraftParseResult = ReturnType<typeof postingDraftSchema.safeParse>;
+
 /** 등록·수정 폼이 함께 쓰는 입력 파싱 + 검증 (클라이언트 값은 항상 다시 검증한다) */
-export function parseDraftForm(formData: FormData) {
+export function parseDraftForm(formData: FormData): DraftParseResult {
+  // 묶음은 "필수 1: PHP, Node.js" 줄 형식 → 형식 오류는 skillGroups 필드 오류로 돌려준다
+  const groups = parseSkillGroups(formText(formData, "skillGroups"));
+  if (!groups.ok) {
+    return {
+      success: false,
+      // 묶음 형식 오류도 다른 필드 오류와 같은 모양(ZodError)으로 돌려준다
+      error: new z.ZodError([{ code: "custom", path: ["skillGroups"], message: groups.error, input: undefined }]) as z.ZodError<PostingDraft>,
+    };
+  }
   return postingDraftSchema.safeParse({
     company: formText(formData, "company"),
     title: formText(formData, "title"),
@@ -34,5 +48,6 @@ export function parseDraftForm(formData: FormData) {
     summary: formText(formData, "summary") || null,
     requiredSkills: splitSkills(formText(formData, "requiredSkills")),
     preferredSkills: splitSkills(formText(formData, "preferredSkills")),
+    skillGroups: groups.groups,
   });
 }

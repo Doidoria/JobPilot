@@ -1,10 +1,13 @@
 import { z } from "zod";
+import { GROUP_SKILLS_MAX, SKILL_GROUPS_MAX } from "@/lib/skills/groups";
 
 // 공고 입력 규칙 — 클라이언트 폼·Server Action·AI 결과 검증이 모두 이 스키마를 쓴다.
 
 export const RAW_TEXT_MIN = 50;
 export const RAW_TEXT_MAX = 15_000;
 export const SKILLS_MAX = 40;
+/** 한 공고에서 AI가 나눠 주는 포지션 최대 수 (신입/경력 등) */
+export const POSITIONS_MAX = 4;
 
 export const EMPLOYMENT_TYPES = ["FULL_TIME", "CONTRACT", "INTERN", "FREELANCE", "OTHER"] as const;
 export type EmploymentType = (typeof EMPLOYMENT_TYPES)[number];
@@ -47,6 +50,18 @@ export const postingDraftSchema = z
     summary: z.string().trim().max(1000).nullable(),
     requiredSkills: z.array(skillName).max(SKILLS_MAX),
     preferredSkills: z.array(skillName).max(SKILLS_MAX),
+    /** "이 중 min개" 기술 묶음. 멤버 2개 이상, min은 1 이상·멤버 수 미만 */
+    skillGroups: z
+      .array(
+        z
+          .object({
+            kind: z.enum(["REQUIRED", "PREFERRED"]),
+            min: z.int().min(1),
+            skills: z.array(skillName).min(2).max(GROUP_SKILLS_MAX),
+          })
+          .refine((g) => g.min < g.skills.length, { message: "묶음의 필요 개수는 기술 수보다 작아야 해요." }),
+      )
+      .max(SKILL_GROUPS_MAX),
   })
   .refine((d) => d.careerMin === null || d.careerMax === null || d.careerMax >= d.careerMin, {
     message: "최대 경력은 최소 경력보다 작을 수 없어요.",

@@ -29,6 +29,13 @@
       "when": 1796100326028,
       "tag": "0003_posting_notes",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1797557596289,
+      "tag": "0004_skill_groups",
+      "breakpoints": true
     }
   ]
 }

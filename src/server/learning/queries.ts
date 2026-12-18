@@ -10,7 +10,14 @@ import { getOwnedLevels } from "@/server/skills/user-skills";
 export async function getLearningPriority(userId: string): Promise<LearningResult & { postingCount: number }> {
   const [rows, owned] = await Promise.all([
     db
-      .select({ postingId: postingSkills.postingId, id: skills.id, name: skills.name, kind: postingSkills.kind })
+      .select({
+        postingId: postingSkills.postingId,
+        id: skills.id,
+        name: skills.name,
+        kind: postingSkills.kind,
+        groupNo: postingSkills.groupNo,
+        groupMin: postingSkills.groupMin,
+      })
       .from(postingSkills)
       .innerJoin(postings, eq(postings.id, postingSkills.postingId))
       .innerJoin(skills, eq(skills.id, postingSkills.skillId))
@@ -21,7 +28,7 @@ export async function getLearningPriority(userId: string): Promise<LearningResul
   const byPosting = new Map<string, PostingSkillInput[]>();
   for (const r of rows) {
     const list = byPosting.get(r.postingId) ?? [];
-    list.push({ id: r.id, name: r.name, kind: r.kind });
+    list.push({ id: r.id, name: r.name, kind: r.kind, groupNo: r.groupNo, groupMin: r.groupMin });
     byPosting.set(r.postingId, list);
   }
   return { ...rankLearning([...byPosting.values()], owned), postingCount: byPosting.size };

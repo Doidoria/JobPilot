@@ -23,8 +23,11 @@ export type PostingListItem = {
   status: PostingStatus;
   deadline: string | null;
   createdAt: Date;
+  /** 단독 필수 기술 (묶음 멤버 제외) */
   requiredSkills: string[];
   preferredCount: number;
+  /** "이 중 N개" 묶음 수 */
+  groupCount: number;
 };
 
 export const POSTING_LIST_LIMIT = POSTINGS_MAX_PER_USER;
@@ -40,10 +43,11 @@ export async function listPostings(userId: string): Promise<PostingListItem[]> {
       deadline: postings.deadline,
       createdAt: postings.createdAt,
       requiredSkills: sql<string[]>`coalesce(
-        array_agg(${skills.name} order by ${skills.name}) filter (where ${postingSkills.kind} = 'REQUIRED'),
+        array_agg(${skills.name} order by ${skills.name}) filter (where ${postingSkills.kind} = 'REQUIRED' and ${postingSkills.groupNo} is null),
         '{}'
       )`,
-      preferredCount: sql<number>`count(*) filter (where ${postingSkills.kind} = 'PREFERRED')::int`,
+      preferredCount: sql<number>`count(*) filter (where ${postingSkills.kind} = 'PREFERRED' and ${postingSkills.groupNo} is null)::int`,
+      groupCount: sql<number>`count(distinct ${postingSkills.groupNo})::int`,
     })
     .from(postings)
     .leftJoin(postingSkills, eq(postingSkills.postingId, postings.id))
@@ -54,7 +58,14 @@ export async function listPostings(userId: string): Promise<PostingListItem[]> {
     .limit(POSTING_LIST_LIMIT);
 }
 
-export type PostingSkillItem = { id: number; name: string; category: SkillCategory; kind: PostingSkillKind };
+export type PostingSkillItem = {
+  id: number;
+  name: string;
+  category: SkillCategory;
+  kind: PostingSkillKind;
+  groupNo: number | null;
+  groupMin: number | null;
+};
 
 export type PostingDetail = {
   id: string;
@@ -100,11 +111,18 @@ export async function getPosting(userId: string, postingId: string): Promise<Pos
   if (!posting) return null;
 
   const skillRows = await db
-    .select({ id: skills.id, name: skills.name, category: skills.category, kind: postingSkills.kind })
+    .select({
+      id: skills.id,
+      name: skills.name,
+      category: skills.category,
+      kind: postingSkills.kind,
+      groupNo: postingSkills.groupNo,
+      groupMin: postingSkills.groupMin,
+    })
     .from(postingSkills)
     .innerJoin(skills, eq(skills.id, postingSkills.skillId))
     .where(eq(postingSkills.postingId, posting.id))
-    .orderBy(asc(postingSkills.kind), asc(skills.name));
+    .orderBy(asc(postingSkills.kind), asc(postingSkills.groupNo), asc(skills.name));
 
   return { ...posting, skills: skillRows };
 }

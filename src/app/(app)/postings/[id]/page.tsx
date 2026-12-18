@@ -42,8 +42,8 @@ async function PostingDetail({ id }: { id: string }) {
 
   const [owned, questions] = await Promise.all([getOwnedLevels(user.id), listInterviewQuestions(user.id, posting.id)]);
   const match = calcMatch(posting.skills, owned);
-  const required = posting.skills.filter((s) => s.kind === "REQUIRED");
-  const preferred = posting.skills.filter((s) => s.kind === "PREFERRED");
+  const required = posting.skills.filter((s) => s.kind === "REQUIRED" && s.groupNo === null);
+  const preferred = posting.skills.filter((s) => s.kind === "PREFERRED" && s.groupNo === null);
 
   return (
     <article className="flex flex-col gap-6">
@@ -81,6 +81,25 @@ async function PostingDetail({ id }: { id: string }) {
       <div className={`flex flex-col gap-5 ${cardClass}`}>
         <SkillSection title="필수 기술" items={required} empty="명시된 필수 기술이 없어요." />
         <SkillSection title="우대 기술" items={preferred} empty="명시된 우대 기술이 없어요." />
+        {match.groups.length > 0 && (
+          <section className="flex flex-col gap-2">
+            <h2 className={cardTitleClass}>
+              기술 묶음 <span className="font-normal text-neutral-500">{match.groups.length}</span>
+            </h2>
+            <ul className="flex flex-col gap-2">
+              {match.groups.map((g) => (
+                <li key={g.groupNo} className="flex flex-wrap items-center gap-1.5">
+                  <span className="text-xs font-medium text-neutral-600 dark:text-neutral-300">
+                    {g.kind === "REQUIRED" ? "필수" : "우대"} · 이 중 {g.min}개
+                  </span>
+                  {g.skills.map((s) => (
+                    <SkillChip key={s.id} name={s.name} kind={g.kind} />
+                  ))}
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
         {posting.summary && (
           <section className="flex flex-col gap-2">
             <h2 className={cardTitleClass}>주요 업무</h2>

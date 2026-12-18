@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { avgMatchPercent, rankLearning } from "./learning";
 import type { PostingSkillInput } from "./matching";
 
-const s = (id: number, kind: "REQUIRED" | "PREFERRED" = "REQUIRED"): PostingSkillInput => ({ id, name: `S${id}`, kind });
+const s = (id: number, kind: "REQUIRED" | "PREFERRED" = "REQUIRED"): PostingSkillInput => ({ id, name: `S${id}`, kind, groupNo: null, groupMin: null });
 
 describe("rankLearning", () => {
   it("공고 없음/기술 없음 → baseAvg null, 항목 없음", () => {
@@ -36,5 +36,22 @@ describe("rankLearning", () => {
 
   it("avgMatchPercent는 calcMatch 평균 (기술 없는 공고 제외)", () => {
     expect(avgMatchPercent([[s(1)], []], new Map([[1, 3]]))).toBe(100);
+  });
+});
+
+describe("rankLearning — 기술 묶음", () => {
+  const g = (id: number, groupMin: number): PostingSkillInput => ({ id, name: `S${id}`, kind: "REQUIRED", groupNo: 1, groupMin });
+
+  it("이미 충족된 택1 묶음의 다른 멤버는 배워도 오르지 않아 목록에 없다", () => {
+    const r = rankLearning([[g(1, 1), g(2, 1)]], new Map([[1, 3]]));
+    expect(r.items).toEqual([]);
+  });
+
+  it("묶음 멤버의 필수 개수(required)는 단독 필수만 센다", () => {
+    const r = rankLearning([[g(1, 1), g(2, 1)]], new Map());
+    expect(r.items.map((i) => [i.skillId, i.required])).toEqual([
+      [1, 0],
+      [2, 0],
+    ]);
   });
 });

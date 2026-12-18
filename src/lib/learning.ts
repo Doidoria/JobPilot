@@ -45,7 +45,7 @@ export function rankLearning(
       if (owned.has(s.id)) continue;
       const st = stats.get(s.id) ?? { name: s.name, postings: 0, required: 0 };
       st.postings += 1;
-      if (s.kind === "REQUIRED") st.required += 1;
+      if (s.kind === "REQUIRED" && s.groupNo === null) st.required += 1;
       stats.set(s.id, st);
     }
   }

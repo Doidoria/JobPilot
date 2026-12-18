@@ -1,4 +1,5 @@
 import "server-only";
+import { draftSkillsFromRows } from "@/lib/skills/groups";
 import { APIError } from "openai";
 import { zodTextFormat } from "openai/helpers/zod";
 import { z } from "zod";
@@ -37,13 +38,17 @@ export type GenerateQuestionsResult =
 
 /** 모델에 보낼 공고 요약. 원문 안의 구분자 태그는 제거해 데이터 경계를 지킨다. */
 function buildContext(p: PostingDetail): string {
-  const names = (kind: "REQUIRED" | "PREFERRED") => p.skills.filter((s) => s.kind === kind).map((s) => s.name);
+  const { requiredSkills, preferredSkills, skillGroups } = draftSkillsFromRows(p.skills);
+  const groupLines = skillGroups.map(
+    (g) => `${g.kind === "REQUIRED" ? "필수" : "우대"} (이 중 ${g.min}개): ${g.skills.join(", ")}`,
+  );
   const lines = [
     `회사: ${p.company}`,
     `포지션: ${p.title}`,
     `고용형태: ${p.employmentType ? EMPLOYMENT_TYPE_LABELS[p.employmentType] : "미기재"}`,
-    `필수 기술: ${names("REQUIRED").join(", ") || "없음"}`,
-    `우대 기술: ${names("PREFERRED").join(", ") || "없음"}`,
+    `필수 기술: ${requiredSkills.join(", ") || "없음"}`,
+    `우대 기술: ${preferredSkills.join(", ") || "없음"}`,
+    ...groupLines,
     `주요 업무: ${p.summary ?? "없음"}`,
     `원문 발췌:\n${p.rawText.slice(0, CONTEXT_RAW_MAX)}`,
   ];

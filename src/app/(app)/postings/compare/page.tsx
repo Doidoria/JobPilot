@@ -141,7 +141,14 @@ function CompareTable({ postings, owned }: { postings: PostingDetail[]; owned: R
               </th>
               {r.cells.map((c, i) => (
                 <td key={postings[i].id} className="px-3 py-2">
-                  {c ? <span className={`rounded px-2 py-0.5 text-xs ${CELL_STYLES[c]}`}>{c === "REQUIRED" ? "필수" : "우대"}</span> : <span className="text-neutral-300 dark:text-neutral-700">—</span>}
+                  {c ? (
+                    <span className={`whitespace-nowrap rounded px-2 py-0.5 text-xs ${CELL_STYLES[c]}`}>
+                      {c === "REQUIRED" ? "필수" : "우대"}
+                      {r.groupMins[i] !== null && `(택${r.groupMins[i]})`}
+                    </span>
+                  ) : (
+                    <span className="text-neutral-300 dark:text-neutral-700">—</span>
+                  )}
                 </td>
               ))}
             </tr>

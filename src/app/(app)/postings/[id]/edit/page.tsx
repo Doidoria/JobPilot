@@ -3,6 +3,7 @@ import { BackLink, PageHeader } from "@/components/shell/page-header";
 import { notFound } from "next/navigation";
 import type { PostingDraft } from "@/lib/postings/schema";
 import { requireUser } from "@/lib/session";
+import { draftSkillsFromRows } from "@/lib/skills/groups";
 import { getPosting } from "@/server/postings/queries";
 import { PostingEditForm } from "./posting-edit-form";
 
@@ -38,15 +39,15 @@ async function EditContent({ id }: { id: string }) {
     careerMax: posting.careerMax,
     deadline: posting.deadline,
     summary: posting.summary,
-    requiredSkills: posting.skills.filter((s) => s.kind === "REQUIRED").map((s) => s.name),
-    preferredSkills: posting.skills.filter((s) => s.kind === "PREFERRED").map((s) => s.name),
+    // 묶음까지 폼에 채워야 저장할 때(기술 통째 교체) 묶음이 사라지지 않는다
+    ...draftSkillsFromRows(posting.skills),
   };
 
   return (
     <>
       <PostingEditForm postingId={posting.id} initial={initial} />
       <p className="text-xs text-neutral-500">
-        공고 원문과 지원 상태는 여기서 바뀌지 않아요. 기술을 바꾸면 기존 필수·우대 목록이 통째로 교체돼요.
+        공고 원문과 지원 상태는 여기서 바뀌지 않아요. 기술을 바꾸면 기존 필수·우대·묶음이 통째로 교체돼요.
       </p>
     </>
   );

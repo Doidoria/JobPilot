@@ -19,6 +19,7 @@ const valid = {
   summary: "웹 개발",
   requiredSkills: ["React"],
   preferredSkills: [],
+  skillGroups: [],
 };
 
 describe("splitSkills", () => {
@@ -95,5 +96,14 @@ describe("postingDraftSchema", () => {
     const r = postingDraftSchema.safeParse({ ...valid, company: "", title: "" });
     expect(r.success).toBe(false);
     if (!r.success) expect(Object.keys(toFieldErrors(r.error)).sort()).toEqual(["company", "title"]);
+  });
+});
+
+describe("postingDraftSchema — 기술 묶음", () => {
+  it("필요 개수는 멤버 수보다 작아야 한다", () => {
+    const ok = postingDraftSchema.safeParse({ ...valid, skillGroups: [{ kind: "REQUIRED", min: 1, skills: ["PHP", "Node.js"] }] });
+    expect(ok.success).toBe(true);
+    const bad = postingDraftSchema.safeParse({ ...valid, skillGroups: [{ kind: "REQUIRED", min: 2, skills: ["PHP", "Node.js"] }] });
+    expect(bad.success).toBe(false);
   });
 });

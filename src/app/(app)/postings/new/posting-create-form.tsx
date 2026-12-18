@@ -21,6 +21,7 @@ import {
 } from "@/app/actions/postings";
 import { DraftFields, EMPTY_DRAFT, Field } from "@/components/postings/draft-fields";
 import { buttonClass, inputClass } from "@/components/postings/styles";
+import { careerLabel } from "@/lib/postings/format";
 import { prepareImages } from "@/lib/postings/prepare-images";
 import {
   IMAGE_ACCEPT,
@@ -266,7 +267,7 @@ export function PostingCreateForm() {
         <ConfirmForm
           key={runId}
           source={result.source}
-          initial={result.status === "draft" ? result.draft : EMPTY_DRAFT}
+          drafts={result.status === "draft" ? result.drafts : [EMPTY_DRAFT]}
           notice={
             result.status === "manual"
               ? MANUAL_MESSAGES[result.reason]
@@ -281,15 +282,18 @@ export function PostingCreateForm() {
 
 function ConfirmForm({
   source,
-  initial,
+  drafts,
   notice,
   tone,
 }: {
   source: DraftSource;
-  initial: PostingDraft;
+  /** 포지션별 초안 (1개 이상). 2개 이상이면 위에서 하나를 고른다 */
+  drafts: PostingDraft[];
   notice: string;
   tone: "info" | "warn";
 }) {
+  const [selected, setSelected] = useState(0);
+  const initial = drafts[selected] ?? drafts[0];
   const [saveState, saveAction, saving] = useActionState<SaveState, FormData>(savePostingAction, {
     status: "idle",
   });
@@ -302,7 +306,24 @@ function ConfirmForm({
       </p>
       {source.sourceToken && <input type="hidden" name="sourceToken" value={source.sourceToken} />}
 
-      <DraftFields initial={initial} errors={errors} />
+      {drafts.length > 1 && (
+        <fieldset className="flex flex-col gap-2 rounded-lg border border-indigo-200 bg-indigo-50/60 p-3 dark:border-indigo-900 dark:bg-indigo-950/30" data-testid="position-picker">
+          <legend className="px-1 text-sm font-semibold">이 공고에는 포지션이 {drafts.length}개 있어요. 등록할 포지션을 고르세요.</legend>
+          {drafts.map((d, i) => (
+            <label key={i} className="flex min-h-11 cursor-pointer items-center gap-2 rounded-md px-2 text-sm hover:bg-white/70 sm:min-h-9 dark:hover:bg-neutral-900">
+              <input type="radio" name="positionChoice" checked={selected === i} onChange={() => setSelected(i)} className="size-4 accent-indigo-600" />
+              <span className="font-medium">{d.title}</span>
+              <span className="text-xs text-neutral-500">{careerLabel(d.careerMin, d.careerMax)}</span>
+            </label>
+          ))}
+          <p className="text-xs text-neutral-500">같은 공고 원문에서는 포지션 하나만 저장할 수 있어요.</p>
+        </fieldset>
+      )}
+
+      {/* 포지션을 바꾸면 입력 칸을 그 포지션 값으로 다시 채운다 (key로 다시 마운트) */}
+      <div key={selected} className="contents">
+        <DraftFields initial={initial} errors={errors} />
+      </div>
 
       {source.mode === "image" ? (
         // 이미지 입력: AI가 읽은 원문을 보여주고 고칠 수 있게 한다 (AI 실패 시 직접 입력)

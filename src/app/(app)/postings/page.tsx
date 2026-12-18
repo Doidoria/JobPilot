@@ -65,13 +65,14 @@ async function PostingList() {
                     <StatusBadge status={p.status} />
                   </div>
                 </div>
-                {(p.requiredSkills.length > 0 || p.preferredCount > 0) && (
+                {(p.requiredSkills.length > 0 || p.preferredCount > 0 || p.groupCount > 0) && (
                   <div className="flex flex-wrap items-center gap-1.5">
                     {p.requiredSkills.slice(0, SKILLS_PREVIEW).map((s) => (
                       <SkillChip key={s} name={s} kind="REQUIRED" />
                     ))}
                     {extra > 0 && <span className="text-xs text-neutral-500">+{extra}</span>}
                     {p.preferredCount > 0 && <span className="text-xs text-neutral-500">우대 {p.preferredCount}개</span>}
+                    {p.groupCount > 0 && <span className="text-xs text-neutral-500">선택 묶음 {p.groupCount}개</span>}
                   </div>
                 )}
               </Link>

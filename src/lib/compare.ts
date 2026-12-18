@@ -10,6 +10,8 @@ export type CompareRow = {
   name: string;
   /** 공고 순서와 같은 셀 배열 */
   cells: CompareCell[];
+  /** 셀이 "이 중 N개" 묶음 멤버면 N, 아니면 null (cells와 같은 순서) */
+  groupMins: (number | null)[];
   /** 이 기술을 요구하는 공고 수 */
   count: number;
 };
@@ -21,8 +23,15 @@ export function buildCompareRows(postings: readonly (readonly PostingSkillInput[
   const rows = new Map<number, CompareRow>();
   postings.forEach((skills, idx) => {
     for (const s of skills) {
-      const row = rows.get(s.id) ?? { skillId: s.id, name: s.name, cells: postings.map(() => null as CompareCell), count: 0 };
+      const row = rows.get(s.id) ?? {
+        skillId: s.id,
+        name: s.name,
+        cells: postings.map(() => null as CompareCell),
+        groupMins: postings.map(() => null as number | null),
+        count: 0,
+      };
       row.cells[idx] = s.kind;
+      row.groupMins[idx] = s.groupNo === null ? null : s.groupMin;
       rows.set(s.id, row);
     }
   });

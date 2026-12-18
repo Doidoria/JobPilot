@@ -6,6 +6,8 @@ import { formatSkillGroups } from "@/lib/skills/groups";
 import {
   EMPLOYMENT_TYPE_LABELS,
   EMPLOYMENT_TYPES,
+  WORK_STYLE_LABELS,
+  WORK_STYLES,
   type FieldErrors,
   type PostingDraft,
 } from "@/lib/postings/schema";
@@ -18,6 +20,13 @@ export const EMPTY_DRAFT: PostingDraft = {
   careerMax: null,
   deadline: null,
   summary: null,
+  location: null,
+  workStyle: null,
+  employmentNote: null,
+  careerNote: null,
+  hiringSteps: [],
+  documents: [],
+  extraPreferences: [],
   requiredSkills: [],
   preferredSkills: [],
   skillGroups: [],
@@ -83,6 +92,42 @@ export function DraftFields({ initial, errors }: { initial: PostingDraft; errors
           공고에 &quot;A 또는 B&quot;, &quot;이 중 2~3개&quot;처럼 적힌 기술이에요. 묶음 안에서 필요한 개수만 갖추면 충족으로 계산해요.
         </span>
       </Field>
+      <fieldset className="flex flex-col gap-4 border-t border-neutral-200 pt-4 dark:border-neutral-800">
+        <legend className="pr-2 text-sm font-semibold">근무 조건 · 전형</legend>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field label="근무지 (시·도 구, 예: 서울 강서구)" error={errors.location}>
+            <input name="location" defaultValue={initial.location ?? ""} maxLength={50} className={inputClass} />
+          </Field>
+          <Field label="근무 형태" error={errors.workStyle}>
+            <select name="workStyle" defaultValue={initial.workStyle ?? ""} className={inputClass}>
+              <option value="">미기재</option>
+              {WORK_STYLES.map((w) => (
+                <option key={w} value={w}>
+                  {WORK_STYLE_LABELS[w]}
+                </option>
+              ))}
+            </select>
+          </Field>
+          <Field label="고용 조건 메모 (예: 계약 1년, 수습 3개월)" error={errors.employmentNote}>
+            <input name="employmentNote" defaultValue={initial.employmentNote ?? ""} maxLength={200} className={inputClass} />
+          </Field>
+          <Field label="경력 인정 범위 (예: 인턴·개인 프로젝트 포함)" error={errors.careerNote}>
+            <input name="careerNote" defaultValue={initial.careerNote ?? ""} maxLength={200} className={inputClass} />
+          </Field>
+        </div>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field label="전형 절차 (한 줄에 하나, 순서대로)" error={errors.hiringSteps}>
+            <textarea name="hiringSteps" rows={4} defaultValue={initial.hiringSteps.join("\n")} className={inputClass} />
+          </Field>
+          <Field label="제출 서류 (한 줄에 하나)" error={errors.documents}>
+            <textarea name="documents" rows={4} defaultValue={initial.documents.join("\n")} className={inputClass} />
+          </Field>
+        </div>
+        <Field label="기술 외 우대 사항 (한 줄에 하나 — 전공·자격증·도메인 경험 등)" error={errors.extraPreferences}>
+          <textarea name="extraPreferences" rows={4} defaultValue={initial.extraPreferences.join("\n")} className={inputClass} />
+        </Field>
+      </fieldset>
+
       <Field label="요약" error={errors.summary}>
         <textarea name="summary" rows={3} maxLength={1000} defaultValue={initial.summary ?? ""} className={inputClass} />
       </Field>

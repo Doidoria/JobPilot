@@ -39,6 +39,13 @@ async function EditContent({ id }: { id: string }) {
     careerMax: posting.careerMax,
     deadline: posting.deadline,
     summary: posting.summary,
+    location: posting.location,
+    workStyle: posting.workStyle,
+    employmentNote: posting.employmentNote,
+    careerNote: posting.careerNote,
+    hiringSteps: posting.hiringSteps,
+    documents: posting.documents,
+    extraPreferences: posting.extraPreferences,
     // 묶음까지 폼에 채워야 저장할 때(기술 통째 교체) 묶음이 사라지지 않는다
     ...draftSkillsFromRows(posting.skills),
   };

@@ -113,4 +113,10 @@ export const SKILL_SEEDS: SkillSeed[] = [
   { name: "Jira", category: "TOOL", aliases: ["지라"] },
   { name: "Figma", category: "TOOL", aliases: ["피그마"] },
   { name: "Slack", category: "TOOL", aliases: ["슬랙"] },
+  // AI 코딩 도구 (공고 우대사항에 자주 나옴 — 기술로 취급해 내 기술·매칭률에 반영)
+  { name: "Claude", category: "TOOL", aliases: ["클로드", "Claude Code", "클로드 코드"] },
+  { name: "Codex", category: "TOOL", aliases: ["코덱스", "OpenAI Codex"] },
+  { name: "Cursor", category: "TOOL", aliases: ["커서"] },
+  { name: "GitHub Copilot", category: "TOOL", aliases: ["Copilot", "코파일럿"] },
+  { name: "ChatGPT", category: "TOOL", aliases: ["챗GPT", "챗지피티"] },
 ];

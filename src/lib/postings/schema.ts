@@ -20,6 +20,37 @@ export const EMPLOYMENT_TYPE_LABELS: Record<EmploymentType, string> = {
   OTHER: "기타",
 };
 
+export const WORK_STYLES = ["ONSITE", "HYBRID", "REMOTE"] as const;
+export type WorkStyle = (typeof WORK_STYLES)[number];
+export const WORK_STYLE_LABELS: Record<WorkStyle, string> = {
+  ONSITE: "출근",
+  HYBRID: "하이브리드(일부 재택)",
+  REMOTE: "전면 재택",
+};
+
+/** 목록형 필드(전형 절차·제출 서류·기술 외 우대) 한도 */
+export const LIST_ITEMS_MAX = 15;
+export const LIST_ITEM_LEN_MAX = 200;
+
+/** 폼의 "한 줄에 하나" 입력 → 목록. 브라우저 textarea는 CRLF로 보내므로 \r?\n으로 나눈다. 빈 줄·앞뒤 공백·중복 제거 */
+export function splitLines(input: string): string[] {
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const line of input.split(/\r?\n/)) {
+    const v = line.trim().replace(/^[-•·*]\s*/, "");
+    if (v && !seen.has(v)) {
+      seen.add(v);
+      out.push(v);
+    }
+  }
+  return out;
+}
+
+const listField = z
+  .array(z.string().trim().min(1).max(LIST_ITEM_LEN_MAX, `항목은 ${LIST_ITEM_LEN_MAX}자 이하로 입력해 주세요.`))
+  .max(LIST_ITEMS_MAX, `항목은 ${LIST_ITEMS_MAX}개까지 입력할 수 있어요.`);
+const optionalNote = (max: number) => z.string().trim().max(max, `${max}자 이하로 입력해 주세요.`).nullable();
+
 export const rawTextSchema = z
   .string()
   .trim()
@@ -48,6 +79,13 @@ export const postingDraftSchema = z
       .refine(isValidDate, "마감일은 YYYY-MM-DD 형식의 실제 날짜여야 해요.")
       .nullable(),
     summary: z.string().trim().max(1000).nullable(),
+    location: optionalNote(50),
+    workStyle: z.enum(WORK_STYLES).nullable(),
+    employmentNote: optionalNote(200),
+    careerNote: optionalNote(200),
+    hiringSteps: listField,
+    documents: listField,
+    extraPreferences: listField,
     requiredSkills: z.array(skillName).max(SKILLS_MAX),
     preferredSkills: z.array(skillName).max(SKILLS_MAX),
     /** "이 중 min개" 기술 묶음. 멤버 2개 이상, min은 1 이상·멤버 수 미만 */

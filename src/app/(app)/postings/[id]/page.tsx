@@ -8,7 +8,7 @@ import { MatchSection } from "@/components/postings/match-section";
 import { cardClass, cardTitleClass, subButtonClass } from "@/components/postings/styles";
 import { todayKst } from "@/lib/date";
 import { careerLabel, deadlineInfo, interviewLabel } from "@/lib/postings/format";
-import { EMPLOYMENT_TYPE_LABELS } from "@/lib/postings/schema";
+import { EMPLOYMENT_TYPE_LABELS, WORK_STYLE_LABELS } from "@/lib/postings/schema";
 import { requireUser } from "@/lib/session";
 import { calcMatch } from "@/lib/matching";
 import { getPosting, type PostingSkillItem } from "@/server/postings/queries";
@@ -66,15 +66,32 @@ async function PostingDetail({ id }: { id: string }) {
         </Link>
       </header>
 
-      <dl className={`grid grid-cols-2 gap-4 text-sm sm:grid-cols-4 ${cardClass}`}>
-        <Info label="고용형태" value={posting.employmentType ? EMPLOYMENT_TYPE_LABELS[posting.employmentType] : "미기재"} />
-        <Info label="경력" value={careerLabel(posting.careerMin, posting.careerMax)} />
-        <Info label="마감일" value={posting.deadline ?? "상시"} />
-        <Info
-          label="등록일"
-          value={todayKst(posting.createdAt)}
-        />
-      </dl>
+      <div className={`flex flex-col gap-4 ${cardClass}`} data-testid="posting-info">
+        <dl className="grid grid-cols-2 gap-4 text-sm sm:grid-cols-3">
+          <Info label="고용형태" value={posting.employmentType ? EMPLOYMENT_TYPE_LABELS[posting.employmentType] : "미기재"} />
+          <Info label="경력" value={careerLabel(posting.careerMin, posting.careerMax)} />
+          <Info label="마감일" value={posting.deadline ?? "상시"} />
+          <Info label="근무지" value={posting.location ?? "미기재"} />
+          <Info label="근무 형태" value={posting.workStyle ? WORK_STYLE_LABELS[posting.workStyle] : "미기재"} />
+          <Info label="등록일" value={todayKst(posting.createdAt)} />
+        </dl>
+        {(posting.employmentNote || posting.careerNote) && (
+          <ul className="flex flex-col gap-1 border-t border-neutral-100 pt-3 text-sm text-neutral-700 dark:border-neutral-800 dark:text-neutral-300">
+            {posting.employmentNote && (
+              <li>
+                <span className="mr-2 text-xs text-neutral-500">고용 조건</span>
+                {posting.employmentNote}
+              </li>
+            )}
+            {posting.careerNote && (
+              <li>
+                <span className="mr-2 text-xs text-neutral-500">경력 인정</span>
+                {posting.careerNote}
+              </li>
+            )}
+          </ul>
+        )}
+      </div>
 
       <MatchSection match={match} hasOwnedSkills={owned.size > 0} />
 
@@ -100,6 +117,18 @@ async function PostingDetail({ id }: { id: string }) {
             </ul>
           </section>
         )}
+        {posting.extraPreferences.length > 0 && (
+          <section className="flex flex-col gap-2" data-testid="extra-preferences">
+            <h2 className={cardTitleClass}>
+              기술 외 우대 사항 <span className="font-normal text-neutral-500">{posting.extraPreferences.length}</span>
+            </h2>
+            <ul className="list-disc space-y-1 pl-5 text-sm text-neutral-700 dark:text-neutral-300">
+              {posting.extraPreferences.map((p) => (
+                <li key={p}>{p}</li>
+              ))}
+            </ul>
+          </section>
+        )}
         {posting.summary && (
           <section className="flex flex-col gap-2">
             <h2 className={cardTitleClass}>주요 업무</h2>
@@ -107,6 +136,38 @@ async function PostingDetail({ id }: { id: string }) {
           </section>
         )}
       </div>
+
+      {(posting.hiringSteps.length > 0 || posting.documents.length > 0) && (
+        <div className={`grid gap-5 sm:grid-cols-2 ${cardClass}`}>
+          <section className="flex flex-col gap-2" data-testid="hiring-steps">
+            <h2 className={cardTitleClass}>전형 절차</h2>
+            {posting.hiringSteps.length === 0 ? (
+              <p className="text-sm text-neutral-500">미기재</p>
+            ) : (
+              <ol className="flex flex-wrap items-center gap-1.5 text-sm">
+                {posting.hiringSteps.map((step, i) => (
+                  <li key={`${i}-${step}`} className="flex items-center gap-1.5">
+                    {i > 0 && <span className="text-neutral-400" aria-hidden>→</span>}
+                    <span className="rounded-md bg-neutral-100 px-2 py-0.5 dark:bg-neutral-800">{step}</span>
+                  </li>
+                ))}
+              </ol>
+            )}
+          </section>
+          <section className="flex flex-col gap-2" data-testid="documents">
+            <h2 className={cardTitleClass}>제출 서류</h2>
+            {posting.documents.length === 0 ? (
+              <p className="text-sm text-neutral-500">미기재</p>
+            ) : (
+              <ul className="list-disc space-y-1 pl-5 text-sm text-neutral-700 dark:text-neutral-300">
+                {posting.documents.map((d) => (
+                  <li key={d}>{d}</li>
+                ))}
+              </ul>
+            )}
+          </section>
+        </div>
+      )}
 
       <NotesSection postingId={posting.id} memo={posting.memo} interviewOn={posting.interviewOn} />
 

@@ -31,7 +31,7 @@ export default function BoardPage() {
 
 async function Board() {
   const user = await requireUser();
-  const items = await listPostings(user.id);
+  const { items } = await listPostings(user.id);
   const today = todayKst();
 
   if (items.length === 0) {

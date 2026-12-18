@@ -28,7 +28,7 @@ export default function ComparePage({ searchParams }: PageProps<"/postings/compa
 async function CompareContent({ rawIds }: { rawIds: string | string[] | undefined }) {
   const user = await requireUser();
   const ids = parseCompareIds(rawIds);
-  const [all, owned] = await Promise.all([listPostings(user.id), getOwnedLevels(user.id)]);
+  const [{ items: all }, owned] = await Promise.all([listPostings(user.id), getOwnedLevels(user.id)]);
 
   // 내 공고만 조회된다(소유 확인은 getPosting의 user_id 조건). 남의 id·잘못된 id는 조용히 제외.
   const picked = (await Promise.all(ids.map((id) => getPosting(user.id, id)))).filter((p): p is PostingDetail => p !== null);

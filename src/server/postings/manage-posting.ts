@@ -5,7 +5,7 @@ import { postingSkills, postings } from "@/db/schema";
 import type { PostingStatus } from "@/db/schema";
 import type { PostingNotes } from "@/lib/postings/notes";
 import type { PostingDraft } from "@/lib/postings/schema";
-import { insertPostingSkills } from "./create-posting";
+import { insertPostingSkills, postingDetailColumns } from "./create-posting";
 import { UUID_RE } from "./queries";
 
 // 수정·삭제는 모두 WHERE id AND user_id 한 번으로 소유를 확인한다.
@@ -23,15 +23,8 @@ export async function updatePosting(userId: string, postingId: string, draft: Po
   return db.transaction(async (tx): Promise<ManageResult> => {
     const updated = await tx
       .update(postings)
-      .set({
-        company: draft.company,
-        title: draft.title,
-        employmentType: draft.employmentType,
-        careerMin: draft.careerMin,
-        careerMax: draft.careerMax,
-        deadline: draft.deadline,
-        summary: draft.summary,
-      })
+      // 등록과 같은 매핑 — 새 필드를 빠뜨리면 수정할 때 값이 지워지거나 안 바뀐다
+      .set(postingDetailColumns(draft))
       .where(and(eq(postings.id, postingId), eq(postings.userId, userId)))
       .returning({ id: postings.id });
     if (updated.length === 0) return { ok: false, reason: "NOT_FOUND" };

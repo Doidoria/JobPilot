@@ -10,7 +10,7 @@ import {
   type PostingStatus,
   type SkillCategory,
 } from "@/db/schema";
-import type { EmploymentType } from "@/lib/postings/schema";
+import type { EmploymentType, WorkStyle } from "@/lib/postings/schema";
 
 // 모든 조회는 user_id 조건을 포함한다. 다른 사용자의 공고는 "없는 것"과 똑같이 취급(404).
 
@@ -76,6 +76,13 @@ export type PostingDetail = {
   careerMax: number | null;
   deadline: string | null;
   summary: string | null;
+  location: string | null;
+  workStyle: WorkStyle | null;
+  employmentNote: string | null;
+  careerNote: string | null;
+  hiringSteps: string[];
+  documents: string[];
+  extraPreferences: string[];
   status: PostingStatus;
   memo: string | null;
   interviewOn: string | null;
@@ -99,6 +106,13 @@ export async function getPosting(userId: string, postingId: string): Promise<Pos
       careerMax: postings.careerMax,
       deadline: postings.deadline,
       summary: postings.summary,
+      location: postings.location,
+      workStyle: postings.workStyle,
+      employmentNote: postings.employmentNote,
+      careerNote: postings.careerNote,
+      hiringSteps: postings.hiringSteps,
+      documents: postings.documents,
+      extraPreferences: postings.extraPreferences,
       status: postings.status,
       memo: postings.memo,
       interviewOn: postings.interviewOn,

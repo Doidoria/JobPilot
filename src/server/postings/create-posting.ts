@@ -112,6 +112,29 @@ export async function insertPostingSkills(
   }
 }
 
+/**
+ * 초안 → postings 컬럼 (등록·수정이 같이 쓴다). 새 컬럼은 nullable/기본값이 있어 빠뜨려도 타입 오류가 안 나므로
+ * 매핑을 한 곳에 모아 등록·수정이 어긋나지 않게 한다.
+ */
+export function postingDetailColumns(draft: PostingDraft) {
+  return {
+    company: draft.company,
+    title: draft.title,
+    employmentType: draft.employmentType,
+    careerMin: draft.careerMin,
+    careerMax: draft.careerMax,
+    deadline: draft.deadline,
+    summary: draft.summary,
+    location: draft.location,
+    workStyle: draft.workStyle,
+    employmentNote: draft.employmentNote,
+    careerNote: draft.careerNote,
+    hiringSteps: draft.hiringSteps,
+    documents: draft.documents,
+    extraPreferences: draft.extraPreferences,
+  } satisfies Record<Exclude<keyof PostingDraft, "requiredSkills" | "preferredSkills" | "skillGroups">, unknown>;
+}
+
 export type CreatePostingResult =
   | { ok: true; postingId: string }
   | { ok: false; reason: "DUPLICATE"; postingId: string | null }
@@ -147,13 +170,7 @@ export async function createPosting(
         .insert(postings)
         .values({
           userId,
-          company: draft.company,
-          title: draft.title,
-          employmentType: draft.employmentType,
-          careerMin: draft.careerMin,
-          careerMax: draft.careerMax,
-          deadline: draft.deadline,
-          summary: draft.summary,
+          ...postingDetailColumns(draft),
           rawText,
           rawHash,
         })

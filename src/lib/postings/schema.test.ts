@@ -5,6 +5,7 @@ import {
   RAW_TEXT_MAX,
   RAW_TEXT_MIN,
   SKILLS_MAX,
+  splitLines,
   splitSkills,
   toFieldErrors,
 } from "./schema";
@@ -17,6 +18,13 @@ const valid = {
   careerMax: null,
   deadline: "2026-12-31",
   summary: "웹 개발",
+  location: "서울 강서구",
+  workStyle: "HYBRID" as const,
+  employmentNote: null,
+  careerNote: null,
+  hiringSteps: ["서류", "1차 면접"],
+  documents: [],
+  extraPreferences: [],
   requiredSkills: ["React"],
   preferredSkills: [],
   skillGroups: [],
@@ -105,5 +113,17 @@ describe("postingDraftSchema — 기술 묶음", () => {
     expect(ok.success).toBe(true);
     const bad = postingDraftSchema.safeParse({ ...valid, skillGroups: [{ kind: "REQUIRED", min: 2, skills: ["PHP", "Node.js"] }] });
     expect(bad.success).toBe(false);
+  });
+});
+
+describe("splitLines — 한 줄에 하나 목록", () => {
+  it("CRLF·빈 줄·글머리표·중복 정리", () => {
+    expect(splitLines("• 서류전형\r\n\r\n- 1차 면접\n2차 면접\n2차 면접\n  ")).toEqual(["서류전형", "1차 면접", "2차 면접"]);
+  });
+
+  it("목록 한도 초과는 오류", () => {
+    const many = Array.from({ length: 16 }, (_, i) => `항목${i}`);
+    expect(postingDraftSchema.safeParse({ ...valid, documents: many }).success).toBe(false);
+    expect(postingDraftSchema.safeParse({ ...valid, workStyle: "OFFICE" }).success).toBe(false);
   });
 });

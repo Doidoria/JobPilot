@@ -153,6 +153,10 @@ export const userSkills = pgTable(
 // 채용공고
 // ─────────────────────────────────────────────
 
+export const WORK_STYLES = ["ONSITE", "HYBRID", "REMOTE"] as const;
+export type WorkStyle = (typeof WORK_STYLES)[number];
+export const workStyle = pgEnum("work_style", WORK_STYLES);
+
 export const postings = pgTable(
   "postings",
   {
@@ -171,6 +175,20 @@ export const postings = pgTable(
     /** null = 상시채용/미기재 */
     deadline: date("deadline", { mode: "string" }),
     status: postingStatus("status").notNull().default("INTERESTED"),
+    /** 근무지 "시·도 시·군·구" (예: 서울 강서구). 필터용으로 짧게 */
+    location: text("location"),
+    /** 근무 형태: 출근 / 하이브리드(일부 재택) / 전면 재택. null = 미기재 */
+    workStyle: workStyle("work_style"),
+    /** 고용 조건 메모 (예: 정규직 또는 계약직, 계약 1년, 수습 3개월) */
+    employmentNote: text("employment_note"),
+    /** 경력 인정 범위 메모 (예: 인턴·개인 프로젝트·부트캠프 포함) */
+    careerNote: text("career_note"),
+    /** 전형 절차 (순서대로) */
+    hiringSteps: text("hiring_steps").array().notNull().default(sql`'{}'::text[]`),
+    /** 제출 서류 */
+    documents: text("documents").array().notNull().default(sql`'{}'::text[]`),
+    /** 기술 외 우대 사항 (전공·자격증·도메인 경험 등) */
+    extraPreferences: text("extra_preferences").array().notNull().default(sql`'{}'::text[]`),
     /** 지원 메모 (사용자 입력, 최대 2000자) */
     memo: text("memo"),
     /** 면접 일정 날짜(KST 기준 날짜). null = 미정 */
@@ -189,6 +207,9 @@ export const postings = pgTable(
     index("postings_user_status_idx").on(t.userId, t.status),
     index("postings_user_deadline_idx").on(t.userId, t.deadline),
     check("postings_memo_len_check", sql`${t.memo} is null or char_length(${t.memo}) <= 2000`),
+    check("postings_location_len_check", sql`${t.location} is null or char_length(${t.location}) <= 50`),
+    check("postings_employment_note_len_check", sql`${t.employmentNote} is null or char_length(${t.employmentNote}) <= 200`),
+    check("postings_career_note_len_check", sql`${t.careerNote} is null or char_length(${t.careerNote}) <= 200`),
     check("postings_career_min_check", sql`${t.careerMin} is null or ${t.careerMin} >= 0`),
     check(
       "postings_career_range_check",

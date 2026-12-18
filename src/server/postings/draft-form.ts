@@ -7,6 +7,9 @@ import {
   splitSkills,
   type EmploymentType,
   type PostingDraft,
+  splitLines,
+  WORK_STYLES,
+  type WorkStyle,
 } from "@/lib/postings/schema";
 
 /** FormData 문자열 값 (없거나 파일이면 빈 문자열) */
@@ -19,6 +22,10 @@ function optionalInt(value: string): number | null {
   if (value === "") return null;
   const n = Number(value);
   return Number.isFinite(n) ? n : Number.NaN; // NaN → zod에서 "정수" 오류
+}
+
+function optionalWorkStyle(value: string): WorkStyle | null {
+  return (WORK_STYLES as readonly string[]).includes(value) ? (value as WorkStyle) : null;
 }
 
 function optionalEmploymentType(value: string): EmploymentType | null {
@@ -46,6 +53,13 @@ export function parseDraftForm(formData: FormData): DraftParseResult {
     careerMax: optionalInt(formText(formData, "careerMax")),
     deadline: formText(formData, "deadline") || null,
     summary: formText(formData, "summary") || null,
+    location: formText(formData, "location") || null,
+    workStyle: optionalWorkStyle(formText(formData, "workStyle")),
+    employmentNote: formText(formData, "employmentNote") || null,
+    careerNote: formText(formData, "careerNote") || null,
+    hiringSteps: splitLines(formText(formData, "hiringSteps")),
+    documents: splitLines(formText(formData, "documents")),
+    extraPreferences: splitLines(formText(formData, "extraPreferences")),
     requiredSkills: splitSkills(formText(formData, "requiredSkills")),
     preferredSkills: splitSkills(formText(formData, "preferredSkills")),
     skillGroups: groups.groups,

@@ -6,7 +6,7 @@ import { BackLink, PageHeader } from "@/components/shell/page-header";
 import { buildCompareRows, COMPARE_MAX, COMPARE_MIN, parseCompareIds, type CompareCell } from "@/lib/compare";
 import { LEVEL_LABELS, calcMatch } from "@/lib/matching";
 import { careerLabel } from "@/lib/postings/format";
-import { EMPLOYMENT_TYPE_LABELS } from "@/lib/postings/schema";
+import { EMPLOYMENT_TYPE_LABELS, WORK_STYLE_LABELS } from "@/lib/postings/schema";
 import { requireUser } from "@/lib/session";
 import { getPosting, listPostings, type PostingDetail } from "@/server/postings/queries";
 import { getOwnedLevels } from "@/server/skills/user-skills";
@@ -121,6 +121,8 @@ function CompareTable({ postings, owned }: { postings: PostingDetail[]; owned: R
           </Row>
           <Row label="마감일">{postings.map((p) => <Td key={p.id}>{p.deadline ?? "상시"}</Td>)}</Row>
           <Row label="고용형태">{postings.map((p) => <Td key={p.id}>{p.employmentType ? EMPLOYMENT_TYPE_LABELS[p.employmentType] : "미기재"}</Td>)}</Row>
+          <Row label="근무지">{postings.map((p) => <Td key={p.id}>{p.location ?? "미기재"}</Td>)}</Row>
+          <Row label="근무 형태">{postings.map((p) => <Td key={p.id}>{p.workStyle ? WORK_STYLE_LABELS[p.workStyle] : "미기재"}</Td>)}</Row>
           <Row label="경력">{postings.map((p) => <Td key={p.id}>{careerLabel(p.careerMin, p.careerMax)}</Td>)}</Row>
           <Row label="내 매칭률">
             {matches.map((m, i) => (

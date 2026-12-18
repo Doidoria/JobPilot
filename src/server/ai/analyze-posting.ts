@@ -110,18 +110,28 @@ export type AnalyzeResult =
   | { ok: true; drafts: PostingDraft[]; postingText: string | null }
   | { ok: false; reason: AnalyzeFailureReason };
 
-/** 모델 출력 → 앱 규칙 검증. 검증에 실패한 포지션만 버리고, 하나도 안 남으면 null(재시도) */
+/** 빈 회사명·제목을 검증 통과용으로 잠시 채우는 값. 검증 뒤 빈 문자열로 되돌려 확인 폼에서 사용자가 채우게 한다 */
+const BLANK = "\u0000blank";
+
+/**
+ * 모델 출력 → 앱 규칙 검증. 검증에 실패한 포지션만 버리고, 하나도 안 남으면 null(재시도).
+ * 회사명이 없는 공고(예: 채용 대행 공고)나 경력 소수(6개월 = 0.5) 같은 값 때문에 포지션 전체가 버려지지 않게
+ * 확인 폼에서 고칠 수 있는 값은 고쳐서 살린다. 저장할 때는 서버가 postingDraftSchema로 다시 검증한다.
+ */
 function toDrafts(parsed: z.infer<typeof aiPostingSchema>): PostingDraft[] | null {
   const drafts: PostingDraft[] = [];
-  for (const p of parsed.positions.slice(0, POSITIONS_MAX)) {
+  const company = parsed.company.trim().slice(0, 100);
+  for (const [i, p] of parsed.positions.slice(0, POSITIONS_MAX).entries()) {
+    const title = p.title.trim().slice(0, 200);
+    const career = fixCareer(p.careerMin, p.careerMax);
     const result = postingDraftSchema.safeParse({
-      company: parsed.company,
-      title: p.title,
+      company: company || BLANK,
+      title: title || BLANK,
       employmentType: p.employmentType,
-      careerMin: p.careerMin,
-      careerMax: p.careerMax,
-      deadline: parsed.deadline,
-      summary: p.summary.trim() || null,
+      careerMin: career.min,
+      careerMax: career.max,
+      deadline: parsed.deadline && isDateLike(parsed.deadline) ? parsed.deadline : null,
+      summary: clip(p.summary, 1000),
       // 공통 필드 — 길이·개수 한도를 넘는 값은 버리지 않고 잘라서 살린다 (한 필드 때문에 포지션 전체가 버려지지 않게)
       location: clip(parsed.location, 50),
       workStyle: parsed.workStyle,
@@ -133,9 +143,35 @@ function toDrafts(parsed: z.infer<typeof aiPostingSchema>): PostingDraft[] | nul
       // 묶음 규칙(멤버 2개 이상, min < 멤버 수)에 안 맞는 묶음은 버리지 않고 고쳐서 살린다: 멤버 1개면 단독 기술로
       ...fixGroups(p),
     });
-    if (result.success) drafts.push(result.data);
+    if (result.success) {
+      const d = result.data;
+      drafts.push({ ...d, company: d.company === BLANK ? "" : d.company, title: d.title === BLANK ? "" : d.title });
+    } else {
+      // 원문·값은 남기지 않고 어느 필드가 걸렸는지만 남긴다 (실패 원인 추적용)
+      const paths = [...new Set(result.error.issues.map((issue) => issue.path.join(".")))].join(",");
+      console.warn(`[analyzePosting] 포지션 ${i + 1} 검증 실패 fields=${paths}`);
+    }
   }
   return drafts.length > 0 ? drafts : null;
+}
+
+/** 경력: 소수는 내림(6개월 → 0), 범위 밖이면 버림, 최대 < 최소면 최대를 버림 */
+function fixCareer(min: number | null, max: number | null): { min: number | null; max: number | null } {
+  const year = (v: number | null) => (v !== null && Number.isFinite(v) && v >= 0 && v <= 30 ? Math.floor(v) : null);
+  const lo = year(min);
+  const hi = year(max);
+  return { min: lo, max: lo !== null && hi !== null && hi < lo ? null : hi };
+}
+
+function isDateLike(value: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const d = new Date(`${value}T00:00:00Z`);
+  return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === value;
+}
+
+/** 기술명: 앞뒤 공백 제거, 빈 값 제거, 50자 초과는 잘라냄 */
+function cleanSkills(items: readonly string[]): string[] {
+  return items.map((s) => s.trim().slice(0, 50)).filter(Boolean);
 }
 
 function clip(value: string | null, max: number): string | null {
@@ -149,13 +185,12 @@ function clipList(items: readonly string[]): string[] {
 
 /** AI 묶음 → 폼 규칙에 맞게: 중복 제거, 멤버 1개는 단독 기술로, min은 1 이상·멤버 수 미만으로(같으면 전부 단독) */
 function fixGroups(p: z.infer<typeof aiPositionSchema>): Pick<PostingDraft, "requiredSkills" | "preferredSkills" | "skillGroups"> {
-  const requiredSkills = p.requiredSkills.slice(0, SKILLS_MAX);
-  const preferredSkills = p.preferredSkills.slice(0, SKILLS_MAX);
+  const requiredSkills = cleanSkills(p.requiredSkills).slice(0, SKILLS_MAX);
+  const preferredSkills = cleanSkills(p.preferredSkills).slice(0, SKILLS_MAX);
   const skillGroups: PostingDraft["skillGroups"] = [];
   for (const g of p.skillGroups.slice(0, SKILL_GROUPS_MAX)) {
     const seen = new Set<string>();
-    const skills = g.skills
-      .map((s) => s.trim())
+    const skills = cleanSkills(g.skills)
       .filter((s) => s && !seen.has(s.toLowerCase()) && seen.add(s.toLowerCase()))
       .slice(0, GROUP_SKILLS_MAX);
     const min = Math.max(1, Math.trunc(Number.isFinite(g.min) ? g.min : 1));
@@ -166,7 +201,8 @@ function fixGroups(p: z.infer<typeof aiPositionSchema>): Pick<PostingDraft, "req
       (g.kind === "REQUIRED" ? requiredSkills : preferredSkills).push(...skills);
     }
   }
-  return { requiredSkills, preferredSkills, skillGroups };
+  // 묶음에서 풀린 기술이 더해져도 개수 한도 안으로
+  return { requiredSkills: requiredSkills.slice(0, SKILLS_MAX), preferredSkills: preferredSkills.slice(0, SKILLS_MAX), skillGroups };
 }
 
 type Attempt = { drafts: PostingDraft[]; postingText: string | null } | null;

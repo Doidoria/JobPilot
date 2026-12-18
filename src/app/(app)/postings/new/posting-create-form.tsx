@@ -312,7 +312,7 @@ function ConfirmForm({
           {drafts.map((d, i) => (
             <label key={i} className="flex min-h-11 cursor-pointer items-center gap-2 rounded-md px-2 text-sm hover:bg-white/70 sm:min-h-9 dark:hover:bg-neutral-900">
               <input type="radio" name="positionChoice" checked={selected === i} onChange={() => setSelected(i)} className="size-4 accent-indigo-600" />
-              <span className="font-medium">{d.title}</span>
+              <span className="font-medium">{d.title || `포지션 ${i + 1}`}</span>
               <span className="text-xs text-neutral-500">{careerLabel(d.careerMin, d.careerMax)}</span>
             </label>
           ))}

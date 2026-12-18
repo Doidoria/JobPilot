@@ -72,7 +72,7 @@ async function PostingList() {
                     ))}
                     {extra > 0 && <span className="text-xs text-neutral-500">+{extra}</span>}
                     {p.preferredCount > 0 && <span className="text-xs text-neutral-500">우대 {p.preferredCount}개</span>}
-                    {p.groupCount > 0 && <span className="text-xs text-neutral-500">택일 묶음 {p.groupCount}개</span>}
+                    {p.groupCount > 0 && <span className="text-xs text-neutral-500">선택 묶음 {p.groupCount}개</span>}
                   </div>
                 )}
               </Link>

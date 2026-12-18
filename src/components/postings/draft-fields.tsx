@@ -27,6 +27,7 @@ export const EMPTY_DRAFT: PostingDraft = {
   hiringSteps: [],
   documents: [],
   extraPreferences: [],
+  extraRequirements: [],
   requiredSkills: [],
   preferredSkills: [],
   skillGroups: [],
@@ -123,9 +124,14 @@ export function DraftFields({ initial, errors }: { initial: PostingDraft; errors
             <textarea name="documents" rows={4} defaultValue={initial.documents.join("\n")} className={inputClass} />
           </Field>
         </div>
-        <Field label="기술 외 우대 사항 (한 줄에 하나 — 전공·자격증·도메인 경험 등)" error={errors.extraPreferences}>
-          <textarea name="extraPreferences" rows={4} defaultValue={initial.extraPreferences.join("\n")} className={inputClass} />
-        </Field>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field label="기술 외 자격요건 (한 줄에 하나 — 기술 이름 없는 필수 조건)" error={errors.extraRequirements}>
+            <textarea name="extraRequirements" rows={4} defaultValue={initial.extraRequirements.join("\n")} className={inputClass} />
+          </Field>
+          <Field label="기술 외 우대 사항 (한 줄에 하나 — 전공·자격증·도메인 경험 등)" error={errors.extraPreferences}>
+            <textarea name="extraPreferences" rows={4} defaultValue={initial.extraPreferences.join("\n")} className={inputClass} />
+          </Field>
+        </div>
       </fieldset>
 
       <Field label="요약" error={errors.summary}>

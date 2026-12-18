@@ -85,6 +85,13 @@ export function escapeLike(s: string): string {
   return s.replace(/[\\%_]/g, (c) => `\\${c}`);
 }
 
+/** 회사명 정렬용 키: 법인 표기((주)·㈜·주식회사·(유)·유한회사 등)와 공백을 빼고 비교한다 */
+export function companySortKey(company: string): string {
+  return company
+    .replace(/\(\s*(주|유|사|재|합)\s*\)|㈜|㈔|주식회사|유한회사|유한책임회사|사단법인|재단법인/g, "")
+    .trim();
+}
+
 export type SortableItem = { company: string; deadline: string | null; createdAt: Date; matchPercent: number | null };
 
 /**
@@ -99,7 +106,7 @@ export function sortPostings<T extends SortableItem>(items: readonly T[], sort: 
     latest,
     deadline: (a, b) => nullsLast(a.deadline, b.deadline, (x, y) => x.localeCompare(y)) || latest(a, b),
     match: (a, b) => nullsLast(a.matchPercent, b.matchPercent, (x, y) => y - x) || latest(a, b),
-    company: (a, b) => a.company.localeCompare(b.company, "ko") || latest(a, b),
+    company: (a, b) => companySortKey(a.company).localeCompare(companySortKey(b.company), "ko") || latest(a, b),
   };
   return [...items].sort(by[sort]);
 }

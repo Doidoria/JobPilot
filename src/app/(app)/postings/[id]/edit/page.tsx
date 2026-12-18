@@ -46,6 +46,7 @@ async function EditContent({ id }: { id: string }) {
     hiringSteps: posting.hiringSteps,
     documents: posting.documents,
     extraPreferences: posting.extraPreferences,
+    extraRequirements: posting.extraRequirements,
     // 묶음까지 폼에 채워야 저장할 때(기술 통째 교체) 묶음이 사라지지 않는다
     ...draftSkillsFromRows(posting.skills),
   };

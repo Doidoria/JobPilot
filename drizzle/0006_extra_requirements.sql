@@ -1,0 +1,1 @@
+ALTER TABLE "postings" ADD COLUMN "extra_requirements" text[] DEFAULT '{}'::text[] NOT NULL;

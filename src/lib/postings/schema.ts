@@ -86,6 +86,7 @@ export const postingDraftSchema = z
     hiringSteps: listField,
     documents: listField,
     extraPreferences: listField,
+    extraRequirements: listField,
     requiredSkills: z.array(skillName).max(SKILLS_MAX),
     preferredSkills: z.array(skillName).max(SKILLS_MAX),
     /** "이 중 min개" 기술 묶음. 멤버 2개 이상, min은 1 이상·멤버 수 미만 */

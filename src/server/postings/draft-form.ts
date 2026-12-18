@@ -60,6 +60,7 @@ export function parseDraftForm(formData: FormData): DraftParseResult {
     hiringSteps: splitLines(formText(formData, "hiringSteps")),
     documents: splitLines(formText(formData, "documents")),
     extraPreferences: splitLines(formText(formData, "extraPreferences")),
+    extraRequirements: splitLines(formText(formData, "extraRequirements")),
     requiredSkills: splitSkills(formText(formData, "requiredSkills")),
     preferredSkills: splitSkills(formText(formData, "preferredSkills")),
     skillGroups: groups.groups,

@@ -159,6 +159,7 @@ export type PostingDetail = {
   hiringSteps: string[];
   documents: string[];
   extraPreferences: string[];
+  extraRequirements: string[];
   status: PostingStatus;
   memo: string | null;
   interviewOn: string | null;
@@ -189,6 +190,7 @@ export async function getPosting(userId: string, postingId: string): Promise<Pos
       hiringSteps: postings.hiringSteps,
       documents: postings.documents,
       extraPreferences: postings.extraPreferences,
+      extraRequirements: postings.extraRequirements,
       status: postings.status,
       memo: postings.memo,
       interviewOn: postings.interviewOn,

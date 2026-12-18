@@ -41,6 +41,9 @@ const aiPositionSchema = z.object({
   preferredSkills: z.array(z.string()).describe("우대사항에 명시된 단독 기술 (묶음 멤버 제외)"),
   skillGroups: z.array(aiSkillGroupSchema).describe("'A 또는 B', '이 중 N개'처럼 일부만 있으면 되는 기술 묶음. 없으면 빈 배열"),
   careerNote: z.string().nullable().describe("경력 인정 범위·조건 (예: 인턴·개인 프로젝트·부트캠프 포함). 없으면 null"),
+  extraRequirements: z
+    .array(z.string())
+    .describe("이 포지션 자격요건(필수) 중 기술 이름이 없는 항목(예: AI 코딩 도구를 활용한 개발 가능, 디자인 시안을 화면으로 구현)을 짧게. 없으면 빈 배열"),
   extraPreferences: z.array(z.string()).describe("이 포지션 우대사항 중 기술이 아닌 항목(전공·자격증·도메인/업무 경험 등)을 짧게. 없으면 빈 배열"),
 });
 
@@ -72,13 +75,14 @@ const INSTRUCTIONS = `너는 채용공고에서 정보를 추출하는 파서다
 - 포지션: 한 공고에 신입/경력, 프론트엔드/백엔드처럼 자격요건이나 업무가 다른 모집 부문이 여러 개면 positions에 각각 따로 넣는다(최대 ${POSITIONS_MAX}개). 하나뿐이면 1개. 회사명·마감일은 공통이라 최상위에 한 번만.
 - 기술(skills)은 프로그래밍 언어, 프레임워크, 라이브러리, DB, 인프라/클라우드, 협업·개발 도구만 포함한다. 소프트 스킬, 학력, 자격증, 업무 경험 서술은 제외한다.
 - 기술명은 공식 영문 표기로 쓴다. 예: 리액트→React, 스프링부트→Spring Boot, 자바→Java, 쿠버네티스→Kubernetes.
-- AI 코딩 도구(Claude, Codex, Cursor, GitHub Copilot, ChatGPT 등)는 개발 도구 기술로 본다. "AI 코딩 도구(Claude, Codex 등)를 실무에 쓰는 분" 같은 우대사항 → 우대 기술에 Claude, Codex. 도구 이름 없이 "AI 도구 활용"만 있으면 기술이 아니라 기술 외 우대(extraPreferences)에 넣는다.
+- AI 코딩 도구(Claude, Codex, Cursor, GitHub Copilot, ChatGPT 등)는 개발 도구 기술로 본다. "AI 코딩 도구(Claude, Codex 등)를 실무에 쓰는 분" 같은 우대사항 → 우대 기술에 Claude, Codex. 도구 이름 없이 "AI 도구 활용"만 있으면 기술이 아니다: 자격요건이면 기술 외 자격요건(extraRequirements), 우대사항이면 기술 외 우대(extraPreferences)에 넣는다.
 - 포지션 이름(title)은 직무명만 짧게. 예: "풀스택 개발자 채용(React, React Native, Go, Spring Boot, 경력 1년이상 우)" → "풀스택 개발자", "AI솔루션개발팀 개발자 - 신입" → "AI솔루션개발팀 개발자 (신입)".
 - 근무지(location): "시·도 시·군·구"만. "서울특별시 성동구 아차산로 …" → "서울 성동구", "경기도 성남시 분당구 …" → "경기 성남시". 재택 전용이면 null.
 - 근무 형태(workStyle): 재택근무 가능·주 N회 출근·하이브리드 → HYBRID. 전면 재택·원격 근무 → REMOTE. 사무실 근무만 → ONSITE. 탄력근무제·유연근무제·자율출퇴근은 "시간" 제도라 장소와 무관(다른 재택 언급이 없으면 ONSITE). 복리후생 목록에 "재택근무"가 있으면 HYBRID. 근무 장소·방식 언급이 전혀 없으면 null.
 - 고용형태가 "정규직 또는 계약직"처럼 둘 이상이면 employmentType은 OTHER, employmentNote에 원문 그대로. 계약 기간·수습 기간도 employmentNote에 (예: "계약 1년, 수습 3개월").
 - 경력 인정 범위(careerNote): "인턴·개인 프로젝트·부트캠프 실무 프로젝트 포함"처럼 경력으로 쳐 주는 범위나 조건이 있을 때만.
 - 전형 절차(hiringSteps): "서류전형 → 인적성 검사 → 1차 면접" → ["서류전형", "인적성 검사", "1차 면접"]. 제출 서류(documents): 이력서·경력기술서·포트폴리오 등.
+- 기술 외 자격요건(extraRequirements): 자격요건·필수역량 중 기술 이름이 없는 것만 한 항목씩 짧게(예: "AI 코딩 도구를 활용한 개발 가능", "디자인 시안을 프론트엔드 화면으로 구현"). 기술 이름이 있으면 기술로 넣고 여기엔 넣지 않는다. 경력 연차·학력 조건(경력 필드로 표현되는 것)과 우대사항은 넣지 않는다.
 - 기술 외 우대(extraPreferences): 포지션의 우대사항 중 기술이 아닌 것만 한 항목씩 짧게(예: "컴퓨터공학 전공", "B2B 서비스 개발 경험", "금융권·공공기관 프로젝트 경험"). 성격·태도 문구("겸손하고 커뮤니케이션이 뛰어난 분")도 우대사항에 있으면 넣는다. 자격요건·복리후생은 넣지 않는다.
 - 일부만 갖추면 되는 기술은 skillGroups에 묶음으로 넣고 requiredSkills/preferredSkills에는 넣지 않는다:
   · "PHP 또는 Node.js 기반 서버 개발" → {kind: REQUIRED, min: 1, skills: [PHP, Node.js]}
@@ -140,6 +144,7 @@ function toDrafts(parsed: z.infer<typeof aiPostingSchema>): PostingDraft[] | nul
       hiringSteps: clipList(parsed.hiringSteps),
       documents: clipList(parsed.documents),
       extraPreferences: clipList(p.extraPreferences),
+      extraRequirements: clipList(p.extraRequirements),
       // 묶음 규칙(멤버 2개 이상, min < 멤버 수)에 안 맞는 묶음은 버리지 않고 고쳐서 살린다: 멤버 1개면 단독 기술로
       ...fixGroups(p),
     });

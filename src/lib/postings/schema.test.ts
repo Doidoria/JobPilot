@@ -25,6 +25,7 @@ const valid = {
   hiringSteps: ["서류", "1차 면접"],
   documents: [],
   extraPreferences: [],
+  extraRequirements: [],
   requiredSkills: ["React"],
   preferredSkills: [],
   skillGroups: [],

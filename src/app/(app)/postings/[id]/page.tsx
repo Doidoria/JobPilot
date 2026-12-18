@@ -44,6 +44,8 @@ async function PostingDetail({ id }: { id: string }) {
   const match = calcMatch(posting.skills, owned);
   const required = posting.skills.filter((s) => s.kind === "REQUIRED" && s.groupNo === null);
   const preferred = posting.skills.filter((s) => s.kind === "PREFERRED" && s.groupNo === null);
+  const hasRequiredGroup = posting.skills.some((s) => s.kind === "REQUIRED" && s.groupNo !== null);
+  const hasPreferredGroup = posting.skills.some((s) => s.kind === "PREFERRED" && s.groupNo !== null);
 
   return (
     <article className="flex flex-col gap-6">
@@ -96,8 +98,17 @@ async function PostingDetail({ id }: { id: string }) {
       <MatchSection match={match} hasOwnedSkills={owned.size > 0} />
 
       <div className={`flex flex-col gap-5 ${cardClass}`}>
-        <SkillSection title="필수 기술" items={required} empty="명시된 필수 기술이 없어요." />
-        <SkillSection title="우대 기술" items={preferred} empty="명시된 우대 기술이 없어요." />
+        {/* 묶음 안에만 기술이 있는 공고에서 "필수 기술이 없어요"로 오해하지 않게 문구를 나눈다 */}
+        <SkillSection
+          title="필수 기술"
+          items={required}
+          empty={hasRequiredGroup ? "단독 필수 기술은 없어요. 아래 기술 묶음을 확인하세요." : "명시된 필수 기술이 없어요."}
+        />
+        <SkillSection
+          title="우대 기술"
+          items={preferred}
+          empty={hasPreferredGroup ? "단독 우대 기술은 없어요. 아래 기술 묶음을 확인하세요." : "명시된 우대 기술이 없어요."}
+        />
         {match.groups.length > 0 && (
           <section className="flex flex-col gap-2">
             <h2 className={cardTitleClass}>
@@ -113,6 +124,18 @@ async function PostingDetail({ id }: { id: string }) {
                     <SkillChip key={s.id} name={s.name} kind={g.kind} />
                   ))}
                 </li>
+              ))}
+            </ul>
+          </section>
+        )}
+        {posting.extraRequirements.length > 0 && (
+          <section className="flex flex-col gap-2" data-testid="extra-requirements">
+            <h2 className={cardTitleClass}>
+              기술 외 자격요건 <span className="font-normal text-neutral-500">{posting.extraRequirements.length}</span>
+            </h2>
+            <ul className="list-disc space-y-1 pl-5 text-sm text-neutral-700 dark:text-neutral-300">
+              {posting.extraRequirements.map((r) => (
+                <li key={r}>{r}</li>
               ))}
             </ul>
           </section>

@@ -132,6 +132,7 @@ export function postingDetailColumns(draft: PostingDraft) {
     hiringSteps: draft.hiringSteps,
     documents: draft.documents,
     extraPreferences: draft.extraPreferences,
+    extraRequirements: draft.extraRequirements,
   } satisfies Record<Exclude<keyof PostingDraft, "requiredSkills" | "preferredSkills" | "skillGroups">, unknown>;
 }
 

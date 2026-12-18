@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DEFAULT_FILTER, escapeLike, filterToQuery, hasActiveFilter, parseListFilter, regionOf, sortPostings } from "./list-filter";
+import { companySortKey, DEFAULT_FILTER, escapeLike, filterToQuery, hasActiveFilter, parseListFilter, regionOf, sortPostings } from "./list-filter";
 
 describe("parseListFilter / filterToQuery", () => {
   it("빈 쿼리는 기본값", () => {
@@ -56,6 +56,23 @@ describe("sortPostings", () => {
   it("마감 임박순: 같은 날은 최신순, 상시는 맨 뒤", () => expect(ids("deadline")).toBe("dcba"));
   it("매칭률 높은순: 같으면 최신순, 매칭률 없음은 맨 뒤", () => expect(ids("match")).toBe("cdab"));
   it("회사명순(가나다)", () => expect(ids("company")).toBe("cdab"));
+  it("회사명순: (주)·주식회사 같은 법인 표기는 빼고 비교", () => {
+    const named = [
+      { id: "x", company: "(주)에이아이스페라", deadline: null, createdAt: d("2026-12-01"), matchPercent: null },
+      { id: "y", company: "엘핀", deadline: null, createdAt: d("2026-12-01"), matchPercent: null },
+      { id: "z", company: "주식회사 가나다", deadline: null, createdAt: d("2026-12-01"), matchPercent: null },
+      { id: "w", company: "에디톨로지㈜", deadline: null, createdAt: d("2026-12-01"), matchPercent: null },
+    ];
+    expect(sortPostings(named, "company").map((i) => i.id).join("")).toBe("zwxy");
+  });
+  it("companySortKey", () => {
+    expect(companySortKey("(주) 토스")).toBe("토스");
+    expect(companySortKey("㈜카카오")).toBe("카카오");
+    expect(companySortKey("주식회사 당근마켓")).toBe("당근마켓");
+    expect(companySortKey("네이버 주식회사")).toBe("네이버");
+    expect(companySortKey("(유)우아한형제들")).toBe("우아한형제들");
+    expect(companySortKey("주식회사")).toBe("");
+  });
   it("원본 배열은 그대로", () => {
     sortPostings(items, "match");
     expect(items.map((i) => i.id).join("")).toBe("abcd");

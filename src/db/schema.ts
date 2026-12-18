@@ -189,6 +189,8 @@ export const postings = pgTable(
     documents: text("documents").array().notNull().default(sql`'{}'::text[]`),
     /** 기술 외 우대 사항 (전공·자격증·도메인 경험 등) */
     extraPreferences: text("extra_preferences").array().notNull().default(sql`'{}'::text[]`),
+    /** 자격요건 중 기술이 아닌 항목(예: "AI 코딩 도구를 활용한 개발이 가능한 분") — 매칭률에는 넣지 않는다 */
+    extraRequirements: text("extra_requirements").array().notNull().default(sql`'{}'::text[]`),
     /** 지원 메모 (사용자 입력, 최대 2000자) */
     memo: text("memo"),
     /** 면접 일정 날짜(KST 기준 날짜). null = 미정 */

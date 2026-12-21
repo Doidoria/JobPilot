@@ -8,6 +8,12 @@ export const IMPLIED_SKILLS: Readonly<Record<string, readonly string[]>> = {
   NestJS: ["Node.js"],
   Express: ["Node.js"],
   TypeScript: ["JavaScript"],
+  // 관계형 DB를 써 봤으면 SQL을 쓴 것 (공고의 단독 "SQL" = 쿼리 작성 능력). 반대 방향(SQL → MySQL)은 인정하지 않는다
+  MySQL: ["SQL"],
+  MariaDB: ["SQL"],
+  PostgreSQL: ["SQL"],
+  Oracle: ["SQL"],
+  MSSQL: ["SQL"],
 };
 
 /**

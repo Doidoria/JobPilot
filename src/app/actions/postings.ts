@@ -9,6 +9,7 @@ import { analyzePosting, type AnalyzeFailureReason } from "@/server/ai/analyze-p
 import { consumeAiQuota } from "@/server/ai/usage";
 import { countPostings, createPosting, findPostingIdByHash, postingLimitMessage, findPostingIdByRawText } from "@/server/postings/create-posting";
 import { formText, parseDraftForm } from "@/server/postings/draft-form";
+import { findSimilarPostings, type SimilarPosting } from "@/server/postings/queries";
 import { hashImages, parseImages } from "@/server/postings/images";
 import { checkRateLimit, rateLimitMessage } from "@/server/rate-limit";
 import { createSourceToken, verifySourceToken } from "@/server/postings/source-token";
@@ -27,7 +28,7 @@ export type AnalyzeState =
   | { status: "invalid"; error: string }
   | { status: "duplicate"; postingId: string }
   /** drafts: 포지션별 초안. 2개 이상이면 확인 폼에서 하나를 고른다 (AI 호출은 한 번) */
-  | { status: "draft"; source: DraftSource; drafts: PostingDraft[] }
+  | { status: "draft"; source: DraftSource; drafts: PostingDraft[]; similar: SimilarPosting[] }
   | { status: "manual"; source: DraftSource; reason: AnalyzeFailureReason | "DAILY_LIMIT" };
 
 export async function analyzePostingAction(_prev: AnalyzeState, formData: FormData): Promise<AnalyzeState> {
@@ -56,7 +57,7 @@ export async function analyzePostingAction(_prev: AnalyzeState, formData: FormDa
     revalidatePath("/postings/new");
     const result = await analyzePosting({ kind: "text", rawText });
     return result.ok
-      ? { status: "draft", source, drafts: result.drafts }
+      ? { status: "draft", source, drafts: result.drafts, similar: await findSimilarPostings(user.id, result.drafts) }
       : { status: "manual", source, reason: result.reason };
   }
 
@@ -76,7 +77,12 @@ export async function analyzePostingAction(_prev: AnalyzeState, formData: FormDa
   revalidatePath("/postings/new");
   const result = await analyzePosting({ kind: "images", images: images.images });
   return result.ok
-    ? { status: "draft", source: { mode, rawText: result.postingText ?? "", sourceToken }, drafts: result.drafts }
+    ? {
+        status: "draft",
+        source: { mode, rawText: result.postingText ?? "", sourceToken },
+        drafts: result.drafts,
+        similar: await findSimilarPostings(user.id, result.drafts),
+      }
     : { status: "manual", source: { mode, rawText: "", sourceToken }, reason: result.reason };
 }
 

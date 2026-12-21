@@ -88,7 +88,12 @@ export const SKILL_SEEDS: SkillSeed[] = [
   { name: "Terraform", category: "DEVOPS" },
 
   // CLOUD
-  { name: "AWS", category: "CLOUD", aliases: ["Amazon Web Services", "아마존 웹 서비스"] },
+  {
+    name: "AWS",
+    category: "CLOUD",
+    // 세부 서비스는 AWS 하나로 합친다(공고가 EC2·S3·CloudFront를 따로 적으면 AWS 비중이 몇 배가 되던 문제)
+    aliases: ["Amazon Web Services", "아마존 웹 서비스", "EC2", "AWS EC2", "S3", "AWS S3", "CloudFront", "RDS", "AWS RDS", "Lambda", "AWS Lambda", "ElastiCache", "Route 53", "ECS", "EKS", "CodeDeploy", "AWS CodeDeploy"],
+  },
   { name: "GCP", category: "CLOUD", aliases: ["Google Cloud", "Google Cloud Platform"] },
   { name: "Azure", category: "CLOUD", aliases: ["Microsoft Azure"] },
   { name: "Vercel", category: "CLOUD" },

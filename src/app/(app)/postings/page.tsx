@@ -8,6 +8,8 @@ import { todayKst } from "@/lib/date";
 import { deadlineInfo, POSTING_STATUSES, POSTING_STATUS_LABELS } from "@/lib/postings/format";
 import {
   DEADLINE_FILTER_LABELS,
+  CAREER_FILTER_LABELS,
+  CAREER_FILTERS,
   DEADLINE_FILTERS,
   hasActiveFilter,
   LIST_SORT_LABELS,
@@ -190,7 +192,14 @@ function FilterBar({ filter, regions }: { filter: ListFilter; regions: string[] 
             </option>
           ))}
         </select>
-        <select name="sort" defaultValue={filter.sort} aria-label="정렬" className={`${select} col-span-2 sm:col-span-1`}>
+        <select name="career" defaultValue={filter.career} aria-label="경력" className={select}>
+          {CAREER_FILTERS.map((c) => (
+            <option key={c} value={c}>
+              {CAREER_FILTER_LABELS[c]}
+            </option>
+          ))}
+        </select>
+        <select name="sort" defaultValue={filter.sort} aria-label="정렬" className={select}>
           {LIST_SORTS.map((s) => (
             <option key={s} value={s}>
               {LIST_SORT_LABELS[s]}

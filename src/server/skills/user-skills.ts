@@ -1,7 +1,8 @@
 import "server-only";
-import { and, asc, desc, eq, sql } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { skills, userSkills, type SkillCategory } from "@/db/schema";
+import { impliedLevels } from "@/lib/skills/implied";
 import { normalizeSkillKey } from "@/lib/skills/normalize";
 import { resolveSkillIds } from "@/server/postings/create-posting";
 
@@ -20,13 +21,26 @@ export async function listUserSkills(userId: string): Promise<UserSkillItem[]> {
     .orderBy(desc(userSkills.level), asc(skills.name));
 }
 
-/** skill_id → 레벨 (매칭률 계산용) */
+/**
+ * skill_id → 레벨 (매칭률 계산용). 상위 기술 인정(Spring Boot → Spring 등)을 더한다.
+ * 내 기술 목록(listUserSkills)은 그대로이고, 계산할 때만 인정한다.
+ */
 export async function getOwnedLevels(userId: string): Promise<Map<number, number>> {
   const rows = await db
-    .select({ skillId: userSkills.skillId, level: userSkills.level })
+    .select({ skillId: userSkills.skillId, name: skills.name, level: userSkills.level })
     .from(userSkills)
+    .innerJoin(skills, eq(skills.id, userSkills.skillId))
     .where(eq(userSkills.userId, userId));
-  return new Map(rows.map((r) => [r.skillId, r.level]));
+  const owned = new Map(rows.map((r) => [r.skillId, r.level]));
+  const implied = impliedLevels(rows);
+  if (implied.size > 0) {
+    const impliedRows = await db
+      .select({ id: skills.id, name: skills.name })
+      .from(skills)
+      .where(inArray(skills.name, [...implied.keys()]));
+    for (const r of impliedRows) owned.set(r.id, implied.get(r.name) ?? 1);
+  }
+  return owned;
 }
 
 /** 입력 자동완성용 기술 사전 이름 */

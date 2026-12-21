@@ -1,6 +1,6 @@
 import { POSTINGS_MAX_PER_USER } from "@/lib/limits";
 import "server-only";
-import { and, asc, desc, eq, sql } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, sql } from "drizzle-orm";
 import { db } from "@/db";
 import {
   postingSkills,
@@ -10,9 +10,9 @@ import {
   type PostingStatus,
   type SkillCategory,
 } from "@/db/schema";
-import type { EmploymentType, WorkStyle } from "@/lib/postings/schema";
+import type { EmploymentType, PostingDraft, WorkStyle } from "@/lib/postings/schema";
 import { calcMatch, type PostingSkillInput } from "@/lib/matching";
-import { DEFAULT_FILTER, escapeLike, sortPostings, type ListFilter } from "@/lib/postings/list-filter";
+import { companySortKey, DEFAULT_FILTER, escapeLike, sortPostings, type ListFilter } from "@/lib/postings/list-filter";
 import { getOwnedLevels } from "@/server/skills/user-skills";
 import { todayKst } from "@/lib/date";
 
@@ -67,6 +67,7 @@ export async function listPostings(
   if (filter.work) conds.push(eq(postings.workStyle, filter.work));
   if (filter.deadline === "open") conds.push(sql`(${postings.deadline} is null or ${postings.deadline} >= ${today}::date)`);
   if (filter.deadline === "closed") conds.push(sql`${postings.deadline} < ${today}::date`);
+  if (filter.career === "newcomer") conds.push(eq(postings.careerMin, 0));
 
   const [rows, skillRows, owned, [meta]] = await Promise.all([
     db
@@ -217,4 +218,28 @@ export async function getPosting(userId: string, postingId: string): Promise<Pos
     .orderBy(asc(postingSkills.kind), asc(postingSkills.groupNo), asc(skills.name));
 
   return { ...posting, skills: skillRows };
+}
+
+export type SimilarPosting = { id: string; company: string; title: string; deadline: string | null };
+
+/**
+ * 이미 등록한 비슷한 공고: 포지션 이름이 같고 회사명(법인 표기 제외) 또는 마감일이 같은 공고.
+ * 이미지 중복 판정은 바이트 해시라 캡처를 조금만 다르게 해도 통과하므로, 확인 폼에서 경고만 한다(저장은 막지 않음).
+ */
+export async function findSimilarPostings(userId: string, drafts: readonly PostingDraft[]): Promise<SimilarPosting[]> {
+  const titles = [...new Set(drafts.map((d) => d.title.trim()).filter(Boolean))];
+  if (titles.length === 0) return [];
+  const rows = await db
+    .select({ id: postings.id, company: postings.company, title: postings.title, deadline: postings.deadline })
+    .from(postings)
+    .where(and(eq(postings.userId, userId), inArray(postings.title, titles)))
+    .limit(20);
+  return rows.filter((r) =>
+    drafts.some(
+      (d) =>
+        d.title.trim() === r.title &&
+        ((d.company.trim() !== "" && companySortKey(d.company) === companySortKey(r.company)) ||
+          (d.deadline !== null && d.deadline === r.deadline)),
+    ),
+  );
 }

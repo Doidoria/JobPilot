@@ -23,6 +23,10 @@ describe("impliedLevels", () => {
     ]);
     expect(r.get("Node.js")).toBe(3);
   });
+  it("MySQL → SQL (반대 방향은 없음)", () => {
+    expect(Object.fromEntries(impliedLevels([{ name: "MySQL", level: 2 }]))).toEqual({ SQL: 2 });
+    expect(impliedLevels([{ name: "SQL", level: 3 }]).size).toBe(0);
+  });
   it("관계가 없으면 비어 있다", () => {
     expect(impliedLevels([{ name: "Java", level: 2 }]).size).toBe(0);
   });

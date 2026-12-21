@@ -8,9 +8,9 @@ describe("parseListFilter / filterToQuery", () => {
   });
 
   it("올바른 값은 그대로, 잘못된 값은 기본값으로", () => {
-    const f = parseListFilter({ q: "  토스 ", status: "APPLIED", region: "서울", work: "HYBRID", deadline: "open", sort: "match" });
-    expect(f).toEqual({ q: "토스", status: "APPLIED", region: "서울", work: "HYBRID", deadline: "open", sort: "match" });
-    expect(parseListFilter({ status: "HACK", work: "OFFICE", deadline: "x", sort: "drop table" })).toEqual(DEFAULT_FILTER);
+    const f = parseListFilter({ q: "  토스 ", status: "APPLIED", region: "서울", work: "HYBRID", deadline: "open", career: "newcomer", sort: "match" });
+    expect(f).toEqual({ q: "토스", status: "APPLIED", region: "서울", work: "HYBRID", deadline: "open", career: "newcomer", sort: "match" });
+    expect(parseListFilter({ status: "HACK", work: "OFFICE", deadline: "x", career: "senior", sort: "drop table" })).toEqual(DEFAULT_FILTER);
   });
 
   it("배열 값은 첫 번째만, 검색어는 50자까지", () => {
@@ -18,7 +18,7 @@ describe("parseListFilter / filterToQuery", () => {
   });
 
   it("왕복: 조건 → 쿼리 → 조건", () => {
-    const f = parseListFilter({ q: "a&b", region: "경기", sort: "deadline" });
+    const f = parseListFilter({ q: "a&b", region: "경기", career: "newcomer", sort: "deadline" });
     const back = parseListFilter(Object.fromEntries(new URLSearchParams(filterToQuery(f).slice(1))));
     expect(back).toEqual(f);
   });
@@ -26,6 +26,7 @@ describe("parseListFilter / filterToQuery", () => {
   it("정렬만 바꾼 건 필터가 아니다", () => {
     expect(hasActiveFilter({ ...DEFAULT_FILTER, sort: "match" })).toBe(false);
     expect(hasActiveFilter({ ...DEFAULT_FILTER, deadline: "open" })).toBe(true);
+    expect(hasActiveFilter({ ...DEFAULT_FILTER, career: "newcomer" })).toBe(true);
   });
 });
 

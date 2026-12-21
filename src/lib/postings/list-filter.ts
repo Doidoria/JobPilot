@@ -17,6 +17,11 @@ export const DEADLINE_FILTERS = ["all", "open", "closed"] as const;
 export type DeadlineFilter = (typeof DEADLINE_FILTERS)[number];
 export const DEADLINE_FILTER_LABELS: Record<DeadlineFilter, string> = { all: "전체", open: "마감 전(상시 포함)", closed: "마감 지남" };
 
+/** newcomer: 신입 지원 가능(최소 경력 0년 — 신입·경력무관) */
+export const CAREER_FILTERS = ["all", "newcomer"] as const;
+export type CareerFilter = (typeof CAREER_FILTERS)[number];
+export const CAREER_FILTER_LABELS: Record<CareerFilter, string> = { all: "경력 전체", newcomer: "신입 가능" };
+
 export const SEARCH_MAX = 50;
 
 export type ListFilter = {
@@ -27,10 +32,11 @@ export type ListFilter = {
   region: string | null;
   work: WorkStyle | null;
   deadline: DeadlineFilter;
+  career: CareerFilter;
   sort: ListSort;
 };
 
-export const DEFAULT_FILTER: ListFilter = { q: "", status: null, region: null, work: null, deadline: "all", sort: "latest" };
+export const DEFAULT_FILTER: ListFilter = { q: "", status: null, region: null, work: null, deadline: "all", career: "all", sort: "latest" };
 
 type Params = Record<string, string | string[] | undefined>;
 
@@ -52,6 +58,7 @@ export function parseListFilter(params: Params): ListFilter {
     region: region && region.length <= 20 ? region : null,
     work: (WORK_STYLES as readonly string[]).includes(work) ? (work as WorkStyle) : null,
     deadline: oneOf(DEADLINE_FILTERS, first(params.deadline), "all"),
+    career: oneOf(CAREER_FILTERS, first(params.career), "all"),
     sort: oneOf(LIST_SORTS, first(params.sort), "latest"),
   };
 }
@@ -64,6 +71,7 @@ export function filterToQuery(f: ListFilter): string {
   if (f.region) p.set("region", f.region);
   if (f.work) p.set("work", f.work);
   if (f.deadline !== "all") p.set("deadline", f.deadline);
+  if (f.career !== "all") p.set("career", f.career);
   if (f.sort !== "latest") p.set("sort", f.sort);
   const s = p.toString();
   return s ? `?${s}` : "";
@@ -71,7 +79,7 @@ export function filterToQuery(f: ListFilter): string {
 
 /** 정렬을 뺀 거르는 조건이 하나라도 있는지 */
 export function hasActiveFilter(f: ListFilter): boolean {
-  return Boolean(f.q || f.status || f.region || f.work || f.deadline !== "all");
+  return Boolean(f.q || f.status || f.region || f.work || f.deadline !== "all" || f.career !== "all");
 }
 
 /** 근무지 "서울 강서구" → "서울" (지역 필터 단위) */

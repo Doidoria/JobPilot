@@ -263,6 +263,26 @@ export function PostingCreateForm() {
         )}
       </form>
 
+      {result?.status === "draft" && result.similar.length > 0 && (
+        <div
+          role="status"
+          data-testid="similar-warning"
+          className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-200"
+        >
+          <p className="font-medium">비슷한 공고가 이미 등록돼 있어요. 같은 공고라면 저장하지 마세요.</p>
+          <ul className="mt-1 list-disc space-y-0.5 pl-5">
+            {result.similar.map((p) => (
+              <li key={p.id}>
+                <Link href={`/postings/${p.id}`} className="underline underline-offset-2">
+                  {p.company} · {p.title}
+                  {p.deadline ? ` (마감 ${p.deadline})` : " (상시)"}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
       {result && (
         <ConfirmForm
           key={runId}

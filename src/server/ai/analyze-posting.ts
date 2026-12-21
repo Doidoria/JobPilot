@@ -17,6 +17,7 @@ import {
 } from "@/lib/postings/schema";
 import { GROUP_SKILLS_MAX, SKILL_GROUPS_MAX } from "@/lib/skills/groups";
 import { toDataUrl, type PostingImage } from "@/server/postings/images";
+import { deadlineInText, dropUngroundedProbation, normalizeLocation } from "@/lib/postings/grounding";
 import { classifyApiError, type AiFailureReason } from "./errors";
 import { OPENAI_MODEL, openai } from "./openai";
 
@@ -73,12 +74,17 @@ const INSTRUCTIONS = `너는 채용공고에서 정보를 추출하는 파서다
 규칙:
 - 공고에 명시된 내용만 추출한다. 추측해서 채우지 않는다.
 - 포지션: 한 공고에 신입/경력, 프론트엔드/백엔드처럼 자격요건이나 업무가 다른 모집 부문이 여러 개면 positions에 각각 따로 넣는다(최대 ${POSITIONS_MAX}개). 하나뿐이면 1개. 회사명·마감일은 공통이라 최상위에 한 번만.
-- 기술(skills)은 프로그래밍 언어, 프레임워크, 라이브러리, DB, 인프라/클라우드, 협업·개발 도구만 포함한다. 소프트 스킬, 학력, 자격증, 업무 경험 서술은 제외한다.
+- 기술(skills)은 프로그래밍 언어, 프레임워크, 라이브러리, DB, 인프라/클라우드, 협업·개발 도구의 "고유 이름"만 포함한다. 소프트 스킬, 학력, 자격증, 업무 경험 서술은 제외한다. 일반 개념·업무 이름(HTTP, RDBMS, REST API 설계, 크롤링, 대용량 데이터 처리, 정산 시스템, 데이터 모델링 등)은 기술이 아니다 → 자격요건이면 extraRequirements, 우대면 extraPreferences.
+- 필수(REQUIRED)는 "자격요건·필수 조건·지원 자격"에 나온 기술만. "주요업무", "기술 스택/사용 기술/개발 환경"처럼 회사가 쓰는 기술을 소개하는 부분에만 나온 기술은 우대(PREFERRED)로 넣는다(자격요건에도 나오면 필수).
+- AWS 세부 서비스(EC2, S3, CloudFront, RDS, Lambda 등)는 "AWS" 하나로 쓴다.
+- "GitHub 링크·포트폴리오 제출"처럼 제출 서류로 나온 것은 기술이 아니라 documents에 넣는다.
+- "학력 무관", "경력 무관", "졸업 예정자 지원 가능"처럼 제한이 없다는 문구는 어디에도 넣지 않는다.
 - 기술명은 공식 영문 표기로 쓴다. 예: 리액트→React, 스프링부트→Spring Boot, 자바→Java, 쿠버네티스→Kubernetes.
 - AI 코딩 도구(Claude, Codex, Cursor, GitHub Copilot, ChatGPT 등)는 개발 도구 기술로 본다. "AI 코딩 도구(Claude, Codex 등)를 실무에 쓰는 분" 같은 우대사항 → 우대 기술에 Claude, Codex. 도구 이름 없이 "AI 도구 활용"만 있으면 기술이 아니다: 자격요건이면 기술 외 자격요건(extraRequirements), 우대사항이면 기술 외 우대(extraPreferences)에 넣는다.
 - 포지션 이름(title)은 직무명만 짧게. 예: "풀스택 개발자 채용(React, React Native, Go, Spring Boot, 경력 1년이상 우)" → "풀스택 개발자", "AI솔루션개발팀 개발자 - 신입" → "AI솔루션개발팀 개발자 (신입)".
 - 근무지(location): "시·도 시·군·구"만. "서울특별시 성동구 아차산로 …" → "서울 성동구", "경기도 성남시 분당구 …" → "경기 성남시". 재택 전용이면 null.
 - 근무 형태(workStyle): 재택근무 가능·주 N회 출근·하이브리드 → HYBRID. 전면 재택·원격 근무 → REMOTE. 사무실 근무만 → ONSITE. 탄력근무제·유연근무제·자율출퇴근은 "시간" 제도라 장소와 무관(다른 재택 언급이 없으면 ONSITE). 복리후생 목록에 "재택근무"가 있으면 HYBRID. 근무 장소·방식 언급이 전혀 없으면 null.
+- 고객사 상주·파견 근무가 있으면 employmentNote에 적는다(예: "고객사 프로젝트 기간별 상주"). 요약에도 상주를 빼지 않는다.
 - 고용형태가 "정규직 또는 계약직"처럼 둘 이상이면 employmentType은 OTHER, employmentNote에 원문 그대로. 계약 기간·수습 기간도 employmentNote에 (예: "계약 1년, 수습 3개월").
 - 경력 인정 범위(careerNote): "인턴·개인 프로젝트·부트캠프 실무 프로젝트 포함"처럼 경력으로 쳐 주는 범위나 조건이 있을 때만.
 - 전형 절차(hiringSteps): "서류전형 → 인적성 검사 → 1차 면접" → ["서류전형", "인적성 검사", "1차 면접"]. 제출 서류(documents): 이력서·경력기술서·포트폴리오 등.
@@ -122,7 +128,12 @@ const BLANK = "\u0000blank";
  * 회사명이 없는 공고(예: 채용 대행 공고)나 경력 소수(6개월 = 0.5) 같은 값 때문에 포지션 전체가 버려지지 않게
  * 확인 폼에서 고칠 수 있는 값은 고쳐서 살린다. 저장할 때는 서버가 postingDraftSchema로 다시 검증한다.
  */
-function toDrafts(parsed: z.infer<typeof aiPostingSchema>): PostingDraft[] | null {
+function toDrafts(parsed: z.infer<typeof aiPostingSchema>, sourceText: string): PostingDraft[] | null {
+  // 원문에 근거가 없는 마감일·수습 기간은 버린다(모델이 "채용시 마감" 공고에 날짜를 지어낸 사례가 있었음)
+  const deadline =
+    parsed.deadline && isDateLike(parsed.deadline) && deadlineInText(parsed.deadline, sourceText) ? parsed.deadline : null;
+  const employmentNote = dropUngroundedProbation(clip(parsed.employmentNote, 200), sourceText);
+  const location = normalizeLocation(clip(parsed.location, 50));
   const drafts: PostingDraft[] = [];
   const company = parsed.company.trim().slice(0, 100);
   for (const [i, p] of parsed.positions.slice(0, POSITIONS_MAX).entries()) {
@@ -134,12 +145,12 @@ function toDrafts(parsed: z.infer<typeof aiPostingSchema>): PostingDraft[] | nul
       employmentType: p.employmentType,
       careerMin: career.min,
       careerMax: career.max,
-      deadline: parsed.deadline && isDateLike(parsed.deadline) ? parsed.deadline : null,
+      deadline,
       summary: clip(p.summary, 1000),
       // 공통 필드 — 길이·개수 한도를 넘는 값은 버리지 않고 잘라서 살린다 (한 필드 때문에 포지션 전체가 버려지지 않게)
-      location: clip(parsed.location, 50),
+      location,
       workStyle: parsed.workStyle,
-      employmentNote: clip(parsed.employmentNote, 200),
+      employmentNote,
       careerNote: clip(p.careerNote, 200),
       hiringSteps: clipList(parsed.hiringSteps),
       documents: clipList(parsed.documents),
@@ -225,7 +236,7 @@ async function requestText(rawText: string): Promise<Attempt> {
   });
   const parsed = response.output_parsed;
   if (!parsed) return null; // refusal 또는 출력 잘림
-  const drafts = toDrafts(parsed);
+  const drafts = toDrafts(parsed, rawText);
   return drafts ? { drafts, postingText: null } : null;
 }
 
@@ -253,8 +264,8 @@ async function requestImages(images: PostingImage[]): Promise<Attempt> {
   const result = aiImagePostingSchema.safeParse(response.output_parsed);
   if (!result.success) return null;
   const parsed = result.data;
-  const drafts = toDrafts(parsed);
   const postingText = parsed.postingText.trim().slice(0, RAW_TEXT_MAX);
+  const drafts = toDrafts(parsed, postingText);
   return drafts ? { drafts, postingText } : null;
 }
 

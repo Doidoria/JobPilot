@@ -1,9 +1,11 @@
 import { signInWithGoogle, signOutAction } from "@/app/actions/auth";
+import type { ReturnPath } from "@/lib/return-path";
 
 // Server Component + Server Action 폼 → 클라이언트 JS 없이 동작
-export function SignInButton() {
+export function SignInButton({ returnTo }: { returnTo?: ReturnPath }) {
   return (
     <form action={signInWithGoogle}>
+      {returnTo && <input type="hidden" name="next" value={returnTo} />}
       <button
         type="submit"
         className="inline-flex min-h-11 items-center rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-500"

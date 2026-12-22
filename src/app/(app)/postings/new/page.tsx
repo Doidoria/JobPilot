@@ -21,7 +21,7 @@ export default function NewPostingPage() {
 
 async function AuthedForm() {
   // 비로그인 사용자는 폼 자체를 보지 못한다. (Server Action에서도 다시 확인)
-  await requireUser();
+  await requireUser("/postings/new");
   return (
     <>
       <AiUsageNote />

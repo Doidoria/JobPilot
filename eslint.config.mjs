@@ -12,6 +12,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // 크롬 확장 빌드 결과
+    "extension/dist/**",
   ]),
 ]);
 

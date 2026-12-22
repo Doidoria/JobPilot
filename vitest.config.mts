@@ -10,7 +10,7 @@ export default defineConfig({
     },
   },
   test: {
-    include: ["src/**/*.test.ts"],
+    include: ["src/**/*.test.ts", "extension/src/**/*.test.ts"],
     environment: "node",
     // lib/env.ts가 import 시점에 검증하므로 테스트용 더미 값을 둔다 (실제 비밀 아님)
     env: {

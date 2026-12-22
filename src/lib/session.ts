@@ -2,6 +2,7 @@ import "server-only";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { auth } from "@/auth";
+import { loginPath, type ReturnPath } from "@/lib/return-path";
 
 // Data Access Layer: 세션 확인은 항상 이 함수들을 거친다.
 // 이후 모든 쿼리·Server Action은 여기서 받은 user.id로 소유를 검증한다.
@@ -28,8 +29,9 @@ export async function getCurrentUser(): Promise<CurrentUser | null> {
   };
 }
 
-export async function requireUser(): Promise<CurrentUser> {
+/** returnTo: 로그인 후 돌아올 화면 (허용 목록에 있는 경로만) */
+export async function requireUser(returnTo?: ReturnPath): Promise<CurrentUser> {
   const user = await getCurrentUser();
-  if (!user) redirect("/login");
+  if (!user) redirect(loginPath(returnTo));
   return user;
 }

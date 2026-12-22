@@ -1,10 +1,10 @@
 import { z } from "zod";
+import { RAW_TEXT_MAX, RAW_TEXT_MIN } from "@/lib/postings/raw-text-limits";
 import { GROUP_SKILLS_MAX, SKILL_GROUPS_MAX } from "@/lib/skills/groups";
 
 // 공고 입력 규칙 — 클라이언트 폼·Server Action·AI 결과 검증이 모두 이 스키마를 쓴다.
 
-export const RAW_TEXT_MIN = 50;
-export const RAW_TEXT_MAX = 15_000;
+export { RAW_TEXT_MAX, RAW_TEXT_MIN };
 export const SKILLS_MAX = 40;
 /** 한 공고에서 AI가 나눠 주는 포지션 최대 수 (신입/경력 등) */
 export const POSITIONS_MAX = 4;

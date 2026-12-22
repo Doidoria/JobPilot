@@ -20,7 +20,14 @@ import {
   type SaveState,
 } from "@/app/actions/postings";
 import { DraftFields, EMPTY_DRAFT, Field } from "@/components/postings/draft-fields";
-import { buttonClass, inputClass } from "@/components/postings/styles";
+import { buttonClass, inputClass, subButtonClass } from "@/components/postings/styles";
+import {
+  isPageMessage,
+  parsePostingMessage,
+  readyMessage,
+  receivedMessage,
+  type PostingMessage,
+} from "@/lib/extension/protocol";
 import { careerLabel } from "@/lib/postings/format";
 import { prepareImages } from "@/lib/postings/prepare-images";
 import {
@@ -63,6 +70,40 @@ export function PostingCreateForm() {
     imagesRef.current = images;
   }, [images]);
   useEffect(() => () => imagesRef.current.forEach((i) => URL.revokeObjectURL(i.url)), []);
+
+  // 크롬 확장이 보낸 본문 받기. 등록 화면이 준비됐다고 먼저 알리고, 그 뒤에 온 본문만 받는다.
+  const [incoming, setIncoming] = useState<PostingMessage | null>(null);
+  const [filled, setFilled] = useState<{ truncated: boolean } | null>(null);
+  const hasInputRef = useRef(false);
+  useEffect(() => {
+    hasInputRef.current = rawText.trim() !== "" || images.length > 0;
+  }, [rawText, images]);
+  const lastMessageIdRef = useRef<string | null>(null);
+
+  function fillFromExtension(message: PostingMessage) {
+    setMode("text");
+    setRawText(message.text);
+    setClientError(null);
+    setFilled({ truncated: message.truncated });
+    setIncoming(null);
+  }
+
+  useEffect(() => {
+    function onMessage(e: MessageEvent<unknown>) {
+      if (!isPageMessage(e, window)) return;
+      const message = parsePostingMessage(e.data);
+      if (!message) return;
+      window.postMessage(receivedMessage(message.id), window.location.origin);
+      if (lastMessageIdRef.current === message.id) return;
+      lastMessageIdRef.current = message.id;
+      // 이미 입력한 내용이 있으면 바로 덮어쓰지 않고 물어본다
+      if (hasInputRef.current) setIncoming(message);
+      else fillFromExtension(message);
+    }
+    window.addEventListener("message", onMessage);
+    window.postMessage(readyMessage(), window.location.origin);
+    return () => window.removeEventListener("message", onMessage);
+  }, []);
 
   function addImages(files: File[]) {
     const valid = files.filter((f) => ACCEPTED_TYPES.includes(f.type));
@@ -151,6 +192,29 @@ export function PostingCreateForm() {
 
   return (
     <div className="flex flex-col gap-8" onPaste={onPaste}>
+      {incoming && (
+        <div
+          role="alert"
+          data-testid="extension-confirm"
+          className="flex flex-col gap-3 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-200"
+        >
+          <p>확장 프로그램에서 새 공고를 보냈어요. 지금 입력한 내용을 새 공고로 바꿀까요?</p>
+          <div className="flex gap-2">
+            <button type="button" className={buttonClass} onClick={() => fillFromExtension(incoming)}>
+              새 공고로 바꾸기
+            </button>
+            <button type="button" className={subButtonClass} onClick={() => setIncoming(null)}>
+              지금 내용 유지
+            </button>
+          </div>
+        </div>
+      )}
+      {filled && (
+        <p role="status" data-testid="extension-filled" className="text-sm text-indigo-700 dark:text-indigo-300">
+          확장 프로그램에서 공고 본문을 가져왔어요. 내용을 확인한 뒤 &ldquo;AI로 분석&rdquo;을 눌러 주세요.
+          {filled.truncated && ` 본문이 길어 ${RAW_TEXT_MAX.toLocaleString()}자까지만 담았어요.`}
+        </p>
+      )}
       <form onSubmit={onSubmit} className="flex flex-col gap-3">
         <div role="tablist" className="flex gap-1 rounded-lg bg-neutral-200/60 p-1 text-sm dark:bg-neutral-900">
           {(["text", "image"] as const).map((m) => (

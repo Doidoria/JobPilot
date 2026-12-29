@@ -18,6 +18,9 @@ export type UpdateState =
 
 export async function updatePostingAction(_prev: UpdateState, formData: FormData): Promise<UpdateState> {
   const user = await requireUser();
+  // 수정도 공유 기술 사전에 새 기술을 추가할 수 있어 등록과 같은 한도를 쓴다
+  const rate = await checkRateLimit(user.id, "write");
+  if (!rate.ok) return { status: "error", errors: {}, message: rateLimitMessage(rate.retryAfterSec) };
   const postingId = formText(formData, "postingId");
 
   const draft = parseDraftForm(formData);

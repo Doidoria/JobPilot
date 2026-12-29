@@ -6,13 +6,14 @@ import { updatePostingAction, type UpdateState } from "@/app/actions/posting-man
 import { DraftFields } from "@/components/postings/draft-fields";
 import { buttonClass, subButtonClass } from "@/components/postings/styles";
 import type { FieldErrors, PostingDraft } from "@/lib/postings/schema";
+import { submitKeepingInput } from "@/lib/submit-form";
 
 export function PostingEditForm({ postingId, initial }: { postingId: string; initial: PostingDraft }) {
   const [state, action, pending] = useActionState<UpdateState, FormData>(updatePostingAction, { status: "idle" });
   const errors: FieldErrors = state.status === "error" ? state.errors : {};
 
   return (
-    <form action={action} className="flex flex-col gap-4 rounded-xl border border-neutral-200 bg-white p-4 shadow-sm sm:p-6 dark:border-neutral-800 dark:bg-neutral-900">
+    <form action={action} onSubmit={submitKeepingInput(action)} className="flex flex-col gap-4 rounded-xl border border-neutral-200 bg-white p-4 shadow-sm sm:p-6 dark:border-neutral-800 dark:bg-neutral-900">
       <input type="hidden" name="postingId" value={postingId} />
       <DraftFields initial={initial} errors={errors} />
       {state.status === "error" && <p className="text-sm text-red-600">{state.message}</p>}

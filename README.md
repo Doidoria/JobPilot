@@ -45,7 +45,7 @@
 | DB | PostgreSQL (Neon) + Drizzle ORM | 핵심이 집계(GROUP BY)와 공고↔기술 다대다 관계 → 관계형이 적합. Drizzle은 SQL에 가까워 쿼리를 설명하기 쉬움 |
 | 인증 | Auth.js v5, Google 로그인, DB 세션 | 세션 만료·폐기를 DB에서 관리 |
 | AI | OpenAI Responses API + Structured Outputs + zod 재검증 | 출력 형식을 스키마로 강제하고 서버에서 한 번 더 검증 |
-| 테스트 | Vitest(단위 149개), Playwright + Chrome E2E(가짜 OpenAI 서버) | |
+| 테스트 | Vitest(단위 153개), Playwright + Chrome E2E(가짜 OpenAI 서버) | |
 | 배포 | Vercel + Neon | 서버 관리 없이 운영 |
 
 ## 설계 포인트
@@ -96,7 +96,7 @@ users ─┬─< postings ─┬─< posting_skills >─ skills ─< skill_alias
        └─< rate_limits       (요청 속도 제한)
 ```
 
-- `skills`는 모든 사용자가 공유하는 기술 사전(시드 92개, 별칭 202개)입니다.
+- `skills`는 모든 사용자가 공유하는 기술 사전(시드 92개, 별칭 203개)입니다.
 - `postings`는 `UNIQUE(user_id, raw_hash)`로 같은 공고의 중복 등록을 막습니다.
 - `posting_skills`의 `group_no`, `group_min`으로 "이 중 N개" 묶음을 표현합니다. 단독 기술은 둘 다 `null`입니다.
 

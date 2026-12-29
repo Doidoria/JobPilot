@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { deadlineInText, dropUngroundedProbation, normalizeLocation } from "./grounding";
+import { deadlineInText, dropUngroundedProbation, educationInText, normalizeLocation, withEducation } from "./grounding";
 
 describe("normalizeLocation", () => {
   it("전체 주소 → 시·도 시·군·구", () => {
@@ -44,5 +44,32 @@ describe("dropUngroundedProbation", () => {
     expect(dropUngroundedProbation("정규직(수습 3개월)", "정규직(수습 3개월)")).toBe("정규직(수습 3개월)");
     expect(dropUngroundedProbation("계약 1년", "계약직")).toBe("계약 1년");
     expect(dropUngroundedProbation(null, "")).toBeNull();
+  });
+});
+
+describe("educationInText", () => {
+  it("실제 공고 표기", () => {
+    expect(educationInText("학력\n대졸(4년제) 이상(예정자 가능)\nㆍ학사 이상, AI 모델 구현 경험")).toBe("대졸(4년제) 이상");
+    expect(educationInText("학력\n초대졸 이상\n- 학력 : 초대졸이상 (유관 전공자 우대)")).toBe("초대졸 이상");
+    expect(educationInText("대학졸업(2,3년)이상, 졸업 예정자 지원가능")).toBe("초대졸 이상");
+    expect(educationInText("석사 이상")).toBe("석사 이상");
+  });
+  it("제한이 없거나 우대일 뿐이면 null", () => {
+    expect(educationInText("학력무관")).toBeNull();
+    expect(educationInText("학력 및 전공 무관")).toBeNull();
+    expect(educationInText("석사 이상 우대")).toBeNull();
+    expect(educationInText("전문대학 이상 졸업자 또는 졸업예정자")).toBeNull();
+    expect(educationInText("경력 3년 이상")).toBeNull();
+  });
+  it("서로 다른 학력이 섞이면 판단하지 않는다", () => {
+    expect(educationInText("연구원: 석사 이상\n개발자: 초대졸 이상")).toBeNull();
+  });
+});
+
+describe("withEducation", () => {
+  it("빠졌으면 맨 앞에 넣고, 이미 있으면 그대로", () => {
+    expect(withEducation(["Network 기본 지식"], "대졸(4년제) 이상")).toEqual(["대졸(4년제) 이상", "Network 기본 지식"]);
+    expect(withEducation(["학사 이상"], "대졸(4년제) 이상")).toEqual(["학사 이상"]);
+    expect(withEducation([], "학력무관")).toEqual([]);
   });
 });

@@ -36,6 +36,7 @@ import {
   type FieldErrors,
   type PostingDraft,
 } from "@/lib/postings/schema";
+import { submitKeepingInput } from "@/lib/submit-form";
 
 const MANUAL_MESSAGES: Record<Extract<AnalyzeState, { status: "manual" }>["reason"], string> = {
   QUOTA: "AI 사용 한도에 도달했어요. 아래에 직접 입력해 주세요.",
@@ -384,7 +385,7 @@ function ConfirmForm({
   const errors: FieldErrors = saveState.status === "error" ? saveState.errors : {};
 
   return (
-    <form action={saveAction} className="flex flex-col gap-4 rounded-xl border border-neutral-200 bg-white p-4 shadow-sm sm:p-6 dark:border-neutral-800 dark:bg-neutral-900">
+    <form action={saveAction} onSubmit={submitKeepingInput(saveAction)} className="flex flex-col gap-4 rounded-xl border border-neutral-200 bg-white p-4 shadow-sm sm:p-6 dark:border-neutral-800 dark:bg-neutral-900">
       <p className={`text-sm ${tone === "warn" ? "text-amber-700 dark:text-amber-400" : "text-neutral-600 dark:text-neutral-400"}`}>
         {notice}
       </p>

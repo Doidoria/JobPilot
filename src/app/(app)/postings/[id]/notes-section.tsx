@@ -4,6 +4,7 @@ import { useActionState } from "react";
 import { savePostingNotesAction, type NotesState } from "@/app/actions/posting-manage";
 import { buttonClass, cardClass, inputClass } from "@/components/postings/styles";
 import { MEMO_MAX } from "@/lib/postings/notes";
+import { submitKeepingInput } from "@/lib/submit-form";
 
 export function NotesSection({ postingId, memo, interviewOn }: { postingId: string; memo: string | null; interviewOn: string | null }) {
   const [state, action, pending] = useActionState<NotesState, FormData>(savePostingNotesAction, { status: "idle" });
@@ -11,7 +12,7 @@ export function NotesSection({ postingId, memo, interviewOn }: { postingId: stri
   return (
     <section className={`flex flex-col gap-3 ${cardClass}`}>
       <h2 className="text-sm font-semibold">지원 메모 · 면접 일정</h2>
-      <form action={action} className="flex flex-col gap-3">
+      <form action={action} onSubmit={submitKeepingInput(action)} className="flex flex-col gap-3">
         <input type="hidden" name="postingId" value={postingId} />
         <label className="flex flex-col gap-1 text-sm">
           <span className="text-xs text-neutral-500">면접 일정 (날짜)</span>

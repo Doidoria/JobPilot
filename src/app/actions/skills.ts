@@ -18,6 +18,9 @@ export type AddSkillState = { status: "idle" } | { status: "ok" } | { status: "e
 
 export async function addUserSkillAction(_prev: AddSkillState, formData: FormData): Promise<AddSkillState> {
   const user = await requireUser();
+  // 사전에 없는 이름이면 공유 기술 사전에 추가되므로 횟수를 제한한다
+  const rate = await checkRateLimit(user.id, "write");
+  if (!rate.ok) return { status: "error", message: rateLimitMessage(rate.retryAfterSec) };
   const parsed = addSchema.safeParse({ name: formData.get("name"), level: formData.get("level") });
   if (!parsed.success) return { status: "error", message: parsed.error.issues[0]?.message ?? "입력을 확인해 주세요." };
 

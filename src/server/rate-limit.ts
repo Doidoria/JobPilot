@@ -8,7 +8,7 @@ export type RateLimitResult = { ok: true } | { ok: false; retryAfterSec: number 
 export const RATE_LIMITS = {
   /** AI 호출(공고 분석·질문 생성): 분당 6회 */
   ai: { limit: 6, windowSec: 60 },
-  /** 공고 저장: 분당 20회 */
+  /** 공고 저장·수정, 메모 저장, 내 기술 추가, 기술 분류: 합쳐서 분당 20회 */
   write: { limit: 20, windowSec: 60 },
 } as const;
 

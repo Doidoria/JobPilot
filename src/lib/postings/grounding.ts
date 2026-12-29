@@ -75,3 +75,28 @@ export function dropUngroundedProbation(note: string | null, text: string): stri
     .trim();
   return cleaned === "" ? null : cleaned;
 }
+
+const EDUCATION_RE =
+  /(초대졸|전문학사|대졸|대학교?\s*졸업|학사|석사|박사)\s*(\([^)\n]{0,12}\))?\s*이상(?![^\n]{0,12}우대)/g;
+
+/**
+ * 원문의 학력 제한. 서로 다른 학력이 섞여 있거나(포지션별로 다름) "학력 무관"이 함께 있으면
+ * 어느 쪽인지 코드로 정할 수 없으므로 null.
+ */
+export function educationInText(text: string): string | null {
+  if (/학력\s*(및\s*전공\s*)?무관/.test(text)) return null;
+  const levels = new Set<string>();
+  for (const [, word, paren = ""] of text.matchAll(EDUCATION_RE)) {
+    if (word === "석사" || word === "박사") levels.add(`${word} 이상`);
+    else if (word === "초대졸" || word === "전문학사" || /[23]\s*년/.test(paren)) levels.add("초대졸 이상");
+    else levels.add("대졸(4년제) 이상");
+  }
+  return levels.size === 1 ? [...levels][0] : null;
+}
+
+/** AI가 뽑은 자격요건에 학력 항목이 없고 원문에 학력 제한이 있으면 맨 앞에 넣는다 */
+export function withEducation(requirements: readonly string[], text: string): string[] {
+  if (requirements.some((r) => /학력|대졸|대학|학사|석사|박사/.test(r))) return [...requirements];
+  const education = educationInText(text);
+  return education ? [education, ...requirements] : [...requirements];
+}

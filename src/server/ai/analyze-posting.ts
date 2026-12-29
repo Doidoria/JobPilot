@@ -17,7 +17,7 @@ import {
 } from "@/lib/postings/schema";
 import { GROUP_SKILLS_MAX, SKILL_GROUPS_MAX } from "@/lib/skills/groups";
 import { toDataUrl, type PostingImage } from "@/server/postings/images";
-import { deadlineInText, dropUngroundedProbation, normalizeLocation } from "@/lib/postings/grounding";
+import { deadlineInText, dropUngroundedProbation, normalizeLocation, withEducation } from "@/lib/postings/grounding";
 import { classifyApiError, type AiFailureReason } from "./errors";
 import { OPENAI_MODEL, openai } from "./openai";
 
@@ -74,8 +74,9 @@ const INSTRUCTIONS = `너는 채용공고에서 정보를 추출하는 파서다
 규칙:
 - 공고에 명시된 내용만 추출한다. 추측해서 채우지 않는다.
 - 포지션: 한 공고에 신입/경력, 프론트엔드/백엔드처럼 자격요건이나 업무가 다른 모집 부문이 여러 개면 positions에 각각 따로 넣는다(최대 ${POSITIONS_MAX}개). 하나뿐이면 1개. 회사명·마감일은 공통이라 최상위에 한 번만.
-- 기술(skills)은 프로그래밍 언어, 프레임워크, 라이브러리, DB, 인프라/클라우드, 협업·개발 도구의 "고유 이름"만 포함한다. 소프트 스킬, 학력, 자격증, 업무 경험 서술은 제외한다. 일반 개념·업무 이름(HTTP, RDBMS, REST API 설계, 크롤링, 대용량 데이터 처리, 정산 시스템, 데이터 모델링 등)은 기술이 아니다 → 자격요건이면 extraRequirements, 우대면 extraPreferences.
+- 기술(skills)은 프로그래밍 언어, 프레임워크, 라이브러리, DB, 인프라/클라우드, 협업·개발 도구의 "고유 이름"만 포함한다. 소프트 스킬, 학력, 자격증, 업무 경험 서술은 기술에서 제외한다. 일반 개념·업무 이름(HTTP, RDBMS, REST API 설계, 크롤링, 대용량 데이터 처리, 정산 시스템, 데이터 모델링 등)은 기술이 아니다 → 자격요건이면 extraRequirements, 우대면 extraPreferences.
 - 필수(REQUIRED)는 "자격요건·필수 조건·지원 자격"에 나온 기술만. "주요업무", "기술 스택/사용 기술/개발 환경"처럼 회사가 쓰는 기술을 소개하는 부분에만 나온 기술은 우대(PREFERRED)로 넣는다(자격요건에도 나오면 필수).
+- 채용 사이트가 따로 보여 주는 "스킬" 목록의 기술도 빠뜨리지 않는다. 자격요건 본문이 따로 있으면 목록에만 있는 기술은 우대, 자격요건 본문이 없으면 목록의 기술을 필수로 넣는다.
 - AWS 세부 서비스(EC2, S3, CloudFront, RDS, Lambda 등)는 "AWS" 하나로 쓴다.
 - "GitHub 링크·포트폴리오 제출"처럼 제출 서류로 나온 것은 기술이 아니라 documents에 넣는다.
 - "학력 무관", "경력 무관", "졸업 예정자 지원 가능"처럼 제한이 없다는 문구는 어디에도 넣지 않는다.
@@ -88,12 +89,13 @@ const INSTRUCTIONS = `너는 채용공고에서 정보를 추출하는 파서다
 - 고용형태가 "정규직 또는 계약직"처럼 둘 이상이면 employmentType은 OTHER, employmentNote에 원문 그대로. 계약 기간·수습 기간도 employmentNote에 (예: "계약 1년, 수습 3개월").
 - 경력 인정 범위(careerNote): "인턴·개인 프로젝트·부트캠프 실무 프로젝트 포함"처럼 경력으로 쳐 주는 범위나 조건이 있을 때만.
 - 전형 절차(hiringSteps): "서류전형 → 인적성 검사 → 1차 면접" → ["서류전형", "인적성 검사", "1차 면접"]. 제출 서류(documents): 이력서·경력기술서·포트폴리오 등.
-- 기술 외 자격요건(extraRequirements): 자격요건·필수역량 중 기술 이름이 없는 것만 한 항목씩 짧게(예: "AI 코딩 도구를 활용한 개발 가능", "디자인 시안을 프론트엔드 화면으로 구현"). 기술 이름이 있으면 기술로 넣고 여기엔 넣지 않는다. 경력 연차·학력 조건(경력 필드로 표현되는 것)과 우대사항은 넣지 않는다.
+- 기술 외 자격요건(extraRequirements): 자격요건·필수역량 중 기술 이름이 없는 것만 한 항목씩 짧게(예: "AI 코딩 도구를 활용한 개발 가능", "디자인 시안을 프론트엔드 화면으로 구현"). 기술 이름이 있으면 기술로 넣고 여기엔 넣지 않는다. 경력 연차(경력 필드로 표현)와 우대사항은 넣지 않는다. 학력 제한은 지원 가능 여부를 가르므로 반드시 넣는다(예: "대졸(4년제) 이상", "초대졸 이상"). 공고 상단 요약의 "학력" 칸에만 있어도 넣는다.
 - 기술 외 우대(extraPreferences): 포지션의 우대사항 중 기술이 아닌 것만 한 항목씩 짧게(예: "컴퓨터공학 전공", "B2B 서비스 개발 경험", "금융권·공공기관 프로젝트 경험"). 성격·태도 문구("겸손하고 커뮤니케이션이 뛰어난 분")도 우대사항에 있으면 넣는다. 자격요건·복리후생은 넣지 않는다.
 - 일부만 갖추면 되는 기술은 skillGroups에 묶음으로 넣고 requiredSkills/preferredSkills에는 넣지 않는다:
   · "PHP 또는 Node.js 기반 서버 개발" → {kind: REQUIRED, min: 1, skills: [PHP, Node.js]}
   · "MySQL, PostgreSQL 등 관계형 DB" → {kind: REQUIRED, min: 1, skills: [MySQL, PostgreSQL]}
   · "아래 기술 전부를 다룰 필요는 없고 이 중 2~3개에 경험" + 기술 나열 → {kind: REQUIRED, min: 2, skills: [나열된 기술 전부]} (범위면 하한)
+  · "Python(FastAPI/Django) 또는 Node.js"처럼 선택지 안에 괄호로 세부 기술이 있으면 묶음을 나누지 않고 하나로 → {kind: REQUIRED, min: 1, skills: [Python, FastAPI, Django, Node.js]}. Node.js를 고른 사람에게 FastAPI/Django를 따로 요구하면 안 된다.
   · 우대사항 안의 "A 또는 B"는 kind PREFERRED
   · 각각 모두 필요한 기술("React와 TypeScript")은 묶음이 아니라 requiredSkills에 따로 넣는다.
 - 같은 기술이 필수와 우대에 모두 있으면 필수에만 넣는다. 같은 기술을 두 곳 이상에 넣지 않는다. 각 목록은 최대 ${SKILLS_MAX}개.
@@ -155,7 +157,8 @@ function toDrafts(parsed: z.infer<typeof aiPostingSchema>, sourceText: string): 
       hiringSteps: clipList(parsed.hiringSteps),
       documents: clipList(parsed.documents),
       extraPreferences: clipList(p.extraPreferences),
-      extraRequirements: clipList(p.extraRequirements),
+      // 학력 제한은 모델이 빠뜨려도 원문에서 찾아 채운다
+      extraRequirements: clipList(withEducation(p.extraRequirements, sourceText)),
       // 묶음 규칙(멤버 2개 이상, min < 멤버 수)에 안 맞는 묶음은 버리지 않고 고쳐서 살린다: 멤버 1개면 단독 기술로
       ...fixGroups(p),
     });

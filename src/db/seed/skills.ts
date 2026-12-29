@@ -69,7 +69,7 @@ export const SKILL_SEEDS: SkillSeed[] = [
   // DATABASE
   { name: "MySQL", category: "DATABASE" },
   { name: "PostgreSQL", category: "DATABASE", aliases: ["Postgres", "포스트그레스"] },
-  { name: "Oracle", category: "DATABASE", aliases: ["Oracle DB", "오라클"] },
+  { name: "Oracle", category: "DATABASE", aliases: ["Oracle DB", "Oracle Database", "오라클"] },
   { name: "MariaDB", category: "DATABASE" },
   { name: "MSSQL", category: "DATABASE", aliases: ["SQL Server", "MS SQL"] },
   { name: "MongoDB", category: "DATABASE", aliases: ["Mongo", "몽고DB"] },
